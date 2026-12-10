@@ -70,7 +70,7 @@
     "axios-mock-adapter": "^1.22.0",
     "babel-jest": "^29.7.0",
     "dotenv": "^16.6.1",
-    "@rollup/plugin-commonjs": "^27.0.0",
+    "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^15.3.1",
     "@rollup/plugin-replace": "^5.0.7",
     "rollup": "^3.30.0",
