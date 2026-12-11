@@ -1,0 +1,27 @@
+name: 'TS SDK - Window-less Runtime Test'
+
+on:
+  pull_request:
+    branches:
+      - development
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  window-less:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and build
+        run: npm ci
+
+      - name: Run window-less bundle test
+        run: npm run test:window-less
