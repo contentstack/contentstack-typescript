@@ -21,7 +21,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Install ggshield
-        run: pipx install ggshield
+        run: pipx install ggshield==1.57.0
       - name: Update npm
         run: npm install -g npm@latest
       - name: Release
@@ -46,7 +46,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Install ggshield
-        run: pipx install ggshield
+        run: pipx install ggshield==1.57.0
       - name: Update npm
         run: npm install -g npm@latest
       - name: Release
