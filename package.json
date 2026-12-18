@@ -25,7 +25,8 @@
   "scripts": {
     "prepare": "npm run build",
     "test": "jest ./test/unit",
-    "test:unit": "jest ./test/unit",
+    "test:unit": "npm run test:types && jest ./test/unit",
+    "test:types": "npm run build:types && tsc --noEmit --strict --module nodenext test/types/nodenext.mts && tsc --noEmit --strict --module node16 test/types/nodenext.mts",
     "test:api": "ENABLE_HTTP_CAPTURE=true jest ./test/api",
     "test:browser": "jest --config jest.config.browser.ts",
     "test:e2e": "node test/e2e/build-browser-bundle.js && playwright test",
@@ -42,7 +43,7 @@
     "package": "npm run build && npm pack",
     "build": "npm run build:rollup && npm run build:types",
     "build:rollup": "NODE_OPTIONS='--max-old-space-size=16384' rollup -c",
-    "build:types": "tsc -p config/tsconfig.decl-esm.json",
+    "build:types": "node scripts/build-declarations.js",
     "husky-check": "npm run build && husky && chmod +x .husky/pre-commit",
     "prerelease": "npm run test:all && npm run validate:all"
   },
