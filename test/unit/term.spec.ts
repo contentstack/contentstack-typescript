@@ -1,4 +1,4 @@
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import MockAdapter from 'axios-mock-adapter';
 import { termQueryFindResponseDataMock, termLocalesResponseDataMock, termAncestorsResponseDataMock, termDescendantsResponseDataMock, termLocalizedFetchMock } from '../utils/mocks';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
@@ -7,7 +7,7 @@ import { Taxonomy } from '../../src/taxonomy';
 
 describe('Term class', () => {
   let term: Term;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {

@@ -1,8 +1,8 @@
 import { BaseQuery } from './base-query';
-import { AxiosInstance } from '@contentstack/core';
+import type { HttpClient } from '../http';
 
 export class ContentTypeQuery extends BaseQuery {
-  constructor(client: AxiosInstance) {
+  constructor(client: HttpClient) {
     super();
     this._client = client;
     this._urlPath = '/content_types';

@@ -19,7 +19,7 @@ export default {
       {
         tsconfig: {
           // Browser-only libs
-          lib: ["dom", "dom.iterable", "es2020"],
+          lib: ["dom", "dom.iterable", "es2022"],
           // Include jest types for test files
           types: ["jest", "@types/node"],
           target: "es2020",

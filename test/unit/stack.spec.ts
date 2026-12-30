@@ -1,4 +1,4 @@
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import { jest } from '@jest/globals';
 import MockAdapter from 'axios-mock-adapter';
 import { Stack } from '../../src/stack';
@@ -17,7 +17,7 @@ const syncMock = <jest.Mock<typeof synchronization>>(<unknown>synchronization);
 
 describe('Stack class tests', () => {
   let stack: Stack;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {
@@ -210,31 +210,10 @@ describe('Stack class tests', () => {
     await expect(stack.getLastActivities()).rejects.toThrow('Error fetching last activities');
   });
 
-  it('should set port to 3000', () => {
-    stack.setPort(3000);
-    expect(stack.config.port).toEqual(3000);
-  });
 
-  it('should not set port when provided with non-number', () => {
-    stack.setPort('3000' as any);
-    expect(stack.config.port).not.toEqual('3000');
-  });
 
-  it('should set debug to true', () => {
-    stack.setDebug(true);
-    expect(stack.config.debug).toEqual(true);
-  });
 
-  it('should set debug to false', () => {
-    stack.setDebug(false);
-    expect(stack.config.debug).toEqual(false);
-  });
 
-  it('should not set debug when provided with non-boolean', () => {
-    stack.config.debug = false;
-    stack.setDebug('true' as any);
-    expect(stack.config.debug).toEqual(false);
-  });
 
 });
 

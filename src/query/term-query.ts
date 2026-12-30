@@ -1,4 +1,4 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { encodePathSegment } from '../common/utils';
 import { FindResponse } from '../common/types';
 
@@ -8,16 +8,16 @@ import { FindResponse } from '../common/types';
  */
 export class TermQuery {
   private _taxonomyUid: string;
-  private _client: AxiosInstance;
+  private _client: HttpClient;
   private _urlPath: string;
   _queryParams: { [key: string]: string | number } = {};
   
   /**
    * @constructor
-   * @param {AxiosInstance} client - The HTTP client instance
+   * @param {HttpClient} client - The HTTP client instance
    * @param {string} taxonomyUid - The taxonomy UID
    */
-  constructor(client: AxiosInstance, taxonomyUid: string) {
+  constructor(client: HttpClient, taxonomyUid: string) {
     this._client = client;
     this._taxonomyUid = taxonomyUid;
     this._urlPath = `/taxonomies/${encodePathSegment(this._taxonomyUid)}/terms`;

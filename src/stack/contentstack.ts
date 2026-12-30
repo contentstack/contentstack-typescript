@@ -1,15 +1,14 @@
-import { httpClient, retryRequestHandler, retryResponseErrorHandler, retryResponseHandler } from '@contentstack/core';
-import { AxiosRequestHeaders } from 'axios';
+import { httpClient } from '../http';
 import { handleRequest } from '../cache';
-import { getSharedAgents } from '../common/agents';
 import { Stack as StackClass } from './stack';
 import { Policy, StackConfig, ContentstackPlugin, Region } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
 import * as Utility from '../common/utils';
-import * as Utils from '@contentstack/utils';
-export { Utils };
 
-let version = '{{VERSION}}';
+const version = '{{VERSION}}';
+
+/** Axios options that native `fetch` cannot honor. Ignoring `proxy`, for example, would send traffic around it. */
+const REMOVED_OPTIONS = ['httpAgent', 'httpsAgent', 'proxy', 'adapter', 'paramsSerializer'];
 
 /**
  * @method stack
@@ -37,14 +36,18 @@ let version = '{{VERSION}}';
  */
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export function stack(config: StackConfig): StackClass {
+  const removed = REMOVED_OPTIONS.filter((name) => (config as any)[name]);
+  if (removed.length > 0) {
+    throw new Error(`Removed in version 6: ${removed.join(', ')}. Use the fetch option instead, see MIGRATION.md.`);
+  }
+
   const DEFAULT_HOST = Utility.getHostforRegion(config.region || Region.US, config.host);
 
-  let defaultConfig = {
+  const defaultConfig = {
     defaultHostname: DEFAULT_HOST,
-    headers: {} as AxiosRequestHeaders,
+    headers: {} as Record<string, any>,
     params: {} as any,
     live_preview: {} as any,
-    port: config.port as number,
     ...config
   };
 
@@ -96,14 +99,7 @@ export function stack(config: StackConfig): StackClass {
   defaultConfig.headers['X-User-Agent'] = 'contentstack-delivery-typescript/' + version;
 
 
-  const client = httpClient(defaultConfig as any);
-
-  // Replace the default agents only; agents set by the user (including `false`) are kept.
-  const agents = getSharedAgents();
-  if (agents) {
-    if (config.httpAgent === undefined) client.defaults.httpAgent = agents.httpAgent;
-    if (config.httpsAgent === undefined) client.defaults.httpsAgent = agents.httpsAgent;
-  }
+  const client = httpClient(defaultConfig);
 
   if (config.logHandler) client.defaults.logHandler = config.logHandler;
 
@@ -182,43 +178,6 @@ export function stack(config: StackConfig): StackClass {
       return 'debug';
     }
   }
-
-  // Retry policy handlers.
-  // Network-layer errors (DNS failures, connection resets, etc.) and 5xx responses are retried
-  // by default, composed on top of any user-supplied retryCondition.
-  // The user's retryCondition reference is never replaced — only wrapped.
-  const combinedRetryCondition = (error: any) => {
-    try {
-      if (config.retryCondition?.(error)) return true;
-    } catch (e) {
-      config.logHandler?.('warn', {
-        type: 'retry_condition_error',
-        message: `[Contentstack SDK] retryCondition callback threw: "${(e as Error)?.message ?? e}". Check your retryCondition implementation. Falling back to default network-error retry behavior.`,
-        error: e,
-      });
-    }
-    return Utility.isTransientNetworkError(error) || Utility.isTransientServerError(error);
-  };
-  const errorHandler = async (error: any) => {
-    // Errors from outside the HTTP client, such as a throwing plugin, have no request to retry.
-    if (!error?.config) throw error;
-
-    const retryConfig = { ...config, retryCondition: combinedRetryCondition };
-    if (Utility.isTransientServerError(error)) {
-      // Fewer tries with growing delays, so that retries do not add load to a struggling server.
-      retryConfig.retryLimit = config.retryLimit ?? 3;
-      retryConfig.retryDelay = config.retryDelay ?? Utility.getBackoffDelay(error.config?.retryCount ?? 1);
-    }
-
-    try {
-      return await retryResponseErrorHandler(error, retryConfig, client);
-    } catch (failure) {
-      // After the last 401 or 429 retry, core rejects with only the response body, which loses the status.
-      throw failure !== undefined && failure === error.response?.data ? error : failure;
-    }
-  };
-  client.interceptors.request.use(retryRequestHandler);
-  client.interceptors.response.use(retryResponseHandler, errorHandler);
 
   if (config.plugins) {
     const plugins = config.plugins;

@@ -1,5 +1,5 @@
 import { StackConfig, SyncStack, SyncType, LivePreviewQuery } from '../common/types';
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { Asset } from '../assets';
 import { AssetQuery } from '../query';
 import { ContentType } from '../content-type';
@@ -12,8 +12,8 @@ import { Taxonomy } from '../taxonomy';
 
 export class Stack {
   readonly config: StackConfig;
-  private _client: AxiosInstance;
-  constructor(client: AxiosInstance, config: StackConfig) {
+  private _client: HttpClient;
+  constructor(client: HttpClient, config: StackConfig) {
     this._client = client;
     this.config = config;
     this._client.stackConfig = this.config;
@@ -229,33 +229,7 @@ export class Stack {
       });
       return result;
     } catch (error) {
-      throw new Error("Error fetching last activities");
+      throw new Error("Error fetching last activities", { cause: error });
     }
-  }
-
-  /**
-   * @method setPort
-   * @memberof Stack
-   * @description Sets the port of the host
-   * @param {Number} port - Port Number
-   * @return {Stack}
-   * @instance
-   * */
-  setPort(port: number) {
-    if (typeof port === "number") this.config.port = port;
-    return this;
-  }
-
-  /**
-   * @method setDebug
-   * @memberof Stack
-   * @description Sets the debug option
-   * @param {boolean} debug - Debug value
-   * @return {Stack}
-   * @instance
-   * */
-  setDebug(debug: boolean) {
-    if (typeof debug === "boolean") this.config.debug = debug;
-    return this;
   }
 }

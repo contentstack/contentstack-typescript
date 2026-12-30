@@ -1,4 +1,4 @@
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import * as Contentstack from '../../src/stack';
 import { Stack } from '../../src/stack';
 import { Policy, StackConfig } from '../../src/common/types';

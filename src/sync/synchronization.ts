@@ -1,6 +1,5 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { SyncStack, SyncType, PublishType, SyncResponse } from '../common/types';
-import { AxiosRequestConfig } from 'axios';
 
 /** Renames camelCase parameters to the snake_case names of the API, such as `startDate` to `start_date`. */
 function toSnakeCaseKeys(params: Record<string, any>): Record<string, any> {
@@ -9,8 +8,8 @@ function toSnakeCaseKeys(params: Record<string, any>): Record<string, any> {
   );
 }
 
-export async function synchronization(client: AxiosInstance, params: SyncStack | SyncType = {}, recursive = false): Promise<SyncResponse> {
-  const config: AxiosRequestConfig = { params };
+export async function synchronization(client: HttpClient, params: SyncStack | SyncType = {}, recursive = false): Promise<SyncResponse> {
+  const config: { params: Record<string, any> } = { params };
   const SYNC_URL = '/stacks/sync';
 
   if (!('paginationToken' in params || 'syncToken' in params)) {
@@ -23,7 +22,7 @@ export async function synchronization(client: AxiosInstance, params: SyncStack |
     config.params = { ...config.params, type: type.join(',') };
   }
 
-  // getData returns response.data directly, not the full AxiosResponse
+  // getData returns response.data directly, not the full response
   let response: SyncResponse = await getData(client, SYNC_URL, { params: toSnakeCaseKeys(config.params) });
 
   if (!recursive || !('pagination_token' in response)) return response;

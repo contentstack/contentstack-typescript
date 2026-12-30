@@ -84,10 +84,7 @@ describe('Default network-error retry behavior', () => {
     expect(stack.config.retryCondition).toBe(userCondition);
   });
 
-  it('(d) ECONNABORTED (axios timeout) is NOT retried — core classifies it as a structured TIMEOUT error', async () => {
-    // ECONNABORTED is excluded from TRANSIENT_NETWORK_ERROR_CODES so that
-    // @contentstack/core can surface it as { error_code: "TIMEOUT" } (#239).
-    // Retrying it here would bypass that structured classification.
+  it('(d) ECONNABORTED is not retried', async () => {
     const config: StackConfig = {
       apiKey: 'TEST-API-KEY',
       deliveryToken: 'TEST-DELIVERY-TOKEN',

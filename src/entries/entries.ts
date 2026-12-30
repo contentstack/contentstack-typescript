@@ -1,4 +1,4 @@
-import { AxiosInstance } from '@contentstack/core';
+import type { HttpClient } from '../http';
 import { Query } from '../query';
 import { BaseQuery } from '../query';
 import { encodePathSegment } from '../common/utils';
@@ -7,7 +7,7 @@ import { ErrorMessages } from '../common/error-messages';
 export class Entries extends BaseQuery {
   private _contentTypeUid: string;
 
-  constructor(client: AxiosInstance, contentTypeUid: string) {
+  constructor(client: HttpClient, contentTypeUid: string) {
     super();
     this._client = client;
     this._contentTypeUid = contentTypeUid;
@@ -146,12 +146,8 @@ export class Entries extends BaseQuery {
    */
   includeReference(...referenceFieldUid: (string | string[])[]): Entries {
     if (referenceFieldUid.length) {
-      referenceFieldUid.forEach(value => {
-        if (!Array.isArray(this._queryParams['include[]'])) {
-          this._queryParams['include[]'] = [];
-        }
-        (this._queryParams['include[]'] as string[]).push(...(Array.isArray(value) ? value : [value]));
-      });
+      const current = this._queryParams['include[]'];
+      this._queryParams['include[]'] = [...(Array.isArray(current) ? current : []), ...referenceFieldUid.flat()];
     } else {
       console.error(ErrorMessages.INVALID_ARGUMENT_STRING_OR_ARRAY);
     }

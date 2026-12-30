@@ -1,3 +1,19 @@
+### Version: 6.0.0-beta.0
+#### Date: Dec-30-2026
+See MIGRATION.md for every change that can need work.
+
+Breaking: Requests use native `fetch`. `axios` and `@contentstack/core` are gone, with the options `httpAgent`, `httpsAgent`, `proxy`, `adapter` and `paramsSerializer`.
+Breaking: Invalid field UIDs and values in queries throw an error, instead of a console message and a query without the filter.
+Breaking: Several operators on one field are combined into a range, instead of the last one replacing the others.
+Breaking: `contentstack.Utils` moved to `@contentstack/delivery-sdk/utils`.
+Breaking: 401 responses are not retried. Plugins run once per call, not once per try.
+Breaking: Remove `setPort()`, `setDebug()`, the Slack error messages and the unreachable `dist/legacy` build.
+New: The options `fetch` and `fetchOptions`, for proxies and for the cache settings of Next.js.
+New: Export the classes `APIError` and `HttpError`, and the types of the HTTP client.
+Fix: Queries made from the same entry object no longer share filters and paging.
+Fix: TypeScript projects with `moduleResolution` set to `node16` or `nodenext` get the real types. They silently became `any` before, so the compiler can now report mistakes that it missed.
+Enhancement: The SDK takes 8 KB gzipped in a browser bundle, down from 76 KB in 5.6.2, and loads about ten times faster in Node.
+
 ### Version: 5.7.0
 #### Date: Dec-30-2026
 Fix: Caching

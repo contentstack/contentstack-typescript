@@ -1,12 +1,12 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { encodePathSegment } from '../common/utils';
 
 export class GlobalField {
-  private _client: AxiosInstance;
+  private _client: HttpClient;
   private _urlPath: string;
   _queryParams: { [key: string]: string | number } = {};
 
-  constructor(clientConfig: AxiosInstance, globalFieldUid: string) {
+  constructor(clientConfig: HttpClient, globalFieldUid: string) {
     this._client = clientConfig;
     this._urlPath = `/global_fields/${encodePathSegment(globalFieldUid)}`;
   }

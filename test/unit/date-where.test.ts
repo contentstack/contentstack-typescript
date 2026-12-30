@@ -1,4 +1,4 @@
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import { HOST_URL } from '../utils/constant';
 import { Query } from '../../src/query';
 import { QueryOperation, QueryOperator } from '../../src/common/types';
@@ -12,7 +12,7 @@ import { QueryOperation, QueryOperator } from '../../src/common/types';
  * merged object for a combined `$gte` + `$lte` on one field.
  */
 describe('Query where() with date field', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
 
   beforeAll(() => {
     client = httpClient({ defaultHostname: HOST_URL });
@@ -42,15 +42,26 @@ describe('Query where() with date field', () => {
     expect(query._parameters.date).toEqual(range);
   });
 
-  it('overwrites prior where() on the same field (last operator wins)', () => {
+  it('combines operators on the same field into a range', () => {
     const query = newQuery(client, 'ct1');
     query
       .where('date', QueryOperation.IS_GREATER_THAN_OR_EQUAL, '2026-01-01T00:00:00.000Z')
       .where('date', QueryOperation.IS_LESS_THAN_OR_EQUAL, '2026-12-31T23:59:59.999Z');
 
     expect(query._parameters.date).toEqual({
+      $gte: '2026-01-01T00:00:00.000Z',
       $lte: '2026-12-31T23:59:59.999Z',
     });
+  });
+
+  it('replaces an equality filter, and lets one replace a range', () => {
+    const query = newQuery(client, 'ct1');
+
+    query.equalTo('date', '2026-01-01').lessThan('date', '2027-01-01');
+    expect(query._parameters.date).toEqual({ $lt: '2027-01-01' });
+
+    query.equalTo('date', '2026-01-01');
+    expect(query._parameters.date).toBe('2026-01-01');
   });
 
   it('builds $or of per-year range clauses using subqueries with merged date conditions', () => {
@@ -94,6 +105,6 @@ describe('Query where() with date field', () => {
   });
 });
 
-function newQuery(client: AxiosInstance, contentTypeUid: string): Query {
+function newQuery(client: HttpClient, contentTypeUid: string): Query {
   return new Query(client, {}, {}, '', contentTypeUid);
 }

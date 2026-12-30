@@ -1,12 +1,12 @@
 import { TermQuery } from '../../src/query/term-query';
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import MockAdapter from 'axios-mock-adapter';
 import { termQueryFindResponseDataMock, termQueryLocalizedFindMock } from '../utils/mocks';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 
 describe('TermQuery class', () => {
   let termQuery: TermQuery;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {

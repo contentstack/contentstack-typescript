@@ -1,5 +1,5 @@
 import * as exp from "constants";
-import * as core from "@contentstack/core";
+import * as core from '../../src/http';
 import * as Contentstack from "../../src/stack";
 import { Stack } from "../../src/stack";
 import { Policy, Region, StackConfig } from "../../src/common/types";
@@ -16,7 +16,7 @@ import {
 import { AxiosRequestConfig, AxiosResponse } from "axios";
 import * as utils from "../../src/common/utils";
 
-jest.mock("@contentstack/core");
+jest.mock('../../src/http');
 const createHttpClientMock = <jest.Mock<typeof core.httpClient>>(
   (<unknown>core.httpClient)
 );

@@ -172,10 +172,7 @@ describe('Query.equalTo() Key Validation - Production Scenarios', () => {
   it('should reject key with @ symbol', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('user@email', 'test@example.com');
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('user@email', 'test@example.com')).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -185,10 +182,7 @@ describe('Query.equalTo() Key Validation - Production Scenarios', () => {
   it('should reject key with spaces', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('first name', 'John');
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('first name', 'John')).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -198,10 +192,7 @@ describe('Query.equalTo() Key Validation - Production Scenarios', () => {
   it('should reject key with exclamation mark', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('field!name', 'value');
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('field!name', 'value')).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -260,10 +251,7 @@ describe('Query.equalTo() Value Validation - Production Scenarios', () => {
   it('should reject null value', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('field_name', null as any);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('field_name', null as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
   });
 
   /**
@@ -273,10 +261,7 @@ describe('Query.equalTo() Value Validation - Production Scenarios', () => {
   it('should reject undefined value', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('field_name', undefined as any);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('field_name', undefined as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
   });
 
   /**
@@ -286,10 +271,7 @@ describe('Query.equalTo() Value Validation - Production Scenarios', () => {
   it('should reject object value', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('field_name', { value: 'test' } as any);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('field_name', { value: 'test' } as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
   });
 
   /**
@@ -299,10 +281,7 @@ describe('Query.equalTo() Value Validation - Production Scenarios', () => {
   it('should reject array value', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('field_name', ['value1', 'value2'] as any);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('field_name', ['value1', 'value2'] as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
   });
 
   /**
@@ -373,10 +352,7 @@ describe('Query.notEqualTo() Validation - Production Scenarios', () => {
   it('should reject invalid key with special characters', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.notEqualTo('invalid@key', 'value');
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.notEqualTo('invalid@key', 'value')).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -386,10 +362,7 @@ describe('Query.notEqualTo() Validation - Production Scenarios', () => {
   it('should reject invalid value (object)', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.notEqualTo('field_name', { invalid: 'object' } as any);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-    expect(result).toBe(query);
+    expect(() => query.notEqualTo('field_name', { invalid: 'object' } as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
   });
 
   /**
@@ -422,10 +395,7 @@ describe('Query.referenceIn() Key Validation - Production Scenarios', () => {
     const query = stack.contentType('test_ct').entry().query();
     const subQuery = stack.contentType('other_ct').entry().query();
     
-    const result = query.referenceIn('invalid@reference', subQuery);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.referenceIn('invalid@reference', subQuery)).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -459,10 +429,7 @@ describe('Query.referenceNotIn() Key Validation - Production Scenarios', () => {
     const query = stack.contentType('test_ct').entry().query();
     const subQuery = stack.contentType('other_ct').entry().query();
     
-    const result = query.referenceNotIn('invalid@reference', subQuery);
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.referenceNotIn('invalid@reference', subQuery)).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**
@@ -488,38 +455,10 @@ describe('Query Chaining After Validation Errors - Production Scenarios', () => 
     environment: 'test'
   });
 
-  /**
-   * PRODUCTION SCENARIO: Customer chains multiple operations, one fails
-   * Important: Should still allow chaining after validation error
-   * Benefit: Prevents runtime crashes, allows graceful degradation
-   */
-  it('should allow chaining after validation error', () => {
+  it('should not build a query from a chain with an invalid filter', () => {
     const query = stack.contentType('test_ct').entry().query();
-    
-    // This should log error but return query for chaining
-    const result = query
-      .equalTo('invalid@key', 'value')  // Error logged
-      .equalTo('valid_key', 'value')    // Should still work
-      .limit(10);                        // Should still work
-    
-    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
-  });
 
-  /**
-   * PRODUCTION SCENARIO: Multiple validation errors in chain
-   * Important: Each error should be logged
-   */
-  it('should log each validation error in chain', () => {
-    const query = stack.contentType('test_ct').entry().query();
-    
-    query
-      .equalTo('invalid@key1', 'value')  // Error 1
-      .equalTo('invalid@key2', 'value')  // Error 2
-      .equalTo('valid_key', null as any); // Error 3 (value)
-    
-    expect(consoleErrorSpy).toHaveBeenCalledTimes(3);
+    expect(() => query.equalTo('valid_key', 'value').equalTo('invalid@key', 'value')).toThrow(ErrorMessages.INVALID_KEY);
   });
 });
 
@@ -538,10 +477,7 @@ describe('Edge Cases - Production Error Prevention', () => {
   it('should reject empty string as key', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    const result = query.equalTo('', 'value');
-    
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-    expect(result).toBe(query);
+    expect(() => query.equalTo('', 'value')).toThrow(ErrorMessages.INVALID_KEY);
   });
 
   /**

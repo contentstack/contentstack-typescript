@@ -1,12 +1,12 @@
 import { GlobalFieldQuery } from '../../src/query';
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import MockAdapter from 'axios-mock-adapter';
 import { gfieldQueryFindResponseDataMock } from '../utils/mocks';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 
 describe('GlobalFieldQuery class', () => {
   let gfieldQuery: GlobalFieldQuery;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {

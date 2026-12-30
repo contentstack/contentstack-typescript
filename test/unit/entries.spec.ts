@@ -1,4 +1,4 @@
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 import { Entries } from '../../src/entries';
 import MockAdapter from 'axios-mock-adapter';
@@ -9,7 +9,7 @@ import { ErrorMessages } from '../../src/common/error-messages';
 
 describe('Entries class', () => {
   let entry: Entries;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {
@@ -223,7 +223,7 @@ describe('Entries class', () => {
 
 class TestVariants extends Entries {
 
-  constructor(client: AxiosInstance) {
+  constructor(client: HttpClient) {
     super(client, 'xyz');
     this._client = client;
   }
@@ -239,7 +239,7 @@ class TestVariants extends Entries {
 }
 
 describe('Variants test', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {
@@ -285,7 +285,7 @@ describe('Variants test', () => {
 });
 
 describe('Find with encode and variants', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
   let entry: Entries;
 

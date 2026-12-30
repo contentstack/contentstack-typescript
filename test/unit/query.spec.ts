@@ -1,4 +1,4 @@
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import MockAdapter from 'axios-mock-adapter';
 import { HOST_URL } from '../utils/constant';
 import { Query } from '../../src/query';
@@ -8,7 +8,7 @@ import { Entries } from '../../src/entries';
 import { ErrorMessages } from '../../src/common/error-messages';
 
 describe('Query class', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
   let query: Query;
 
@@ -251,158 +251,108 @@ describe('Query class', () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it('should log error and return this when where() receives invalid fieldUid', () => {
-      const result = query.where('invalid@field!', QueryOperation.EQUALS, 'value');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_FIELD_UID);
-      expect(result).toBe(query);
+    it('should throw when where() receives invalid fieldUid', () => {
+      expect(() => query.where('invalid@field!', QueryOperation.EQUALS, 'value')).toThrow(ErrorMessages.INVALID_FIELD_UID);
       expect(query._parameters['invalid@field!']).toBeUndefined();
     });
 
-    it('should log error and return this when regex() receives invalid fieldUid', () => {
-      const result = query.regex('invalid@field!', '^test');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_FIELD_UID);
-      expect(result).toBe(query);
+    it('should throw when regex() receives invalid fieldUid', () => {
+      expect(() => query.regex('invalid@field!', '^test')).toThrow(ErrorMessages.INVALID_FIELD_UID);
     });
 
-    it('should log error and return this when containedIn() receives invalid key', () => {
-      const result = query.containedIn('invalid@key!', ['value1', 'value2']);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when containedIn() receives invalid key', () => {
+      expect(() => query.containedIn('invalid@key!', ['value1', 'value2'])).toThrow(ErrorMessages.INVALID_KEY);
       expect(query._parameters['invalid@key!']).toBeUndefined();
     });
 
-    it('should log error and return this when containedIn() receives invalid value', () => {
-      const result = query.containedIn('validKey', ['value1', {invalid: 'object'}] as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_ARRAY);
-      expect(result).toBe(query);
+    it('should throw when containedIn() receives invalid value', () => {
+      expect(() => query.containedIn('validKey', ['value1', {invalid: 'object'}] as any)).toThrow(ErrorMessages.INVALID_VALUE_ARRAY);
     });
 
-    it('should log error and return this when notContainedIn() receives invalid key', () => {
-      const result = query.notContainedIn('invalid@key!', ['value1', 'value2']);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when notContainedIn() receives invalid key', () => {
+      expect(() => query.notContainedIn('invalid@key!', ['value1', 'value2'])).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when notContainedIn() receives invalid value', () => {
-      const result = query.notContainedIn('validKey', [null] as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_ARRAY);
-      expect(result).toBe(query);
+    it('should throw when notContainedIn() receives invalid value', () => {
+      expect(() => query.notContainedIn('validKey', [null] as any)).toThrow(ErrorMessages.INVALID_VALUE_ARRAY);
     });
 
-    it('should log error and return this when exists() receives invalid key', () => {
-      const result = query.exists('invalid@key!');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when exists() receives invalid key', () => {
+      expect(() => query.exists('invalid@key!')).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when notExists() receives invalid key', () => {
-      const result = query.notExists('invalid@key!');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when notExists() receives invalid key', () => {
+      expect(() => query.notExists('invalid@key!')).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when equalTo() receives invalid key', () => {
-      const result = query.equalTo('invalid@key!', 'value');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when equalTo() receives invalid key', () => {
+      expect(() => query.equalTo('invalid@key!', 'value')).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when equalTo() receives invalid value (null)', () => {
-      const result = query.equalTo('validKey', null as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when equalTo() receives invalid value (null)', () => {
+      expect(() => query.equalTo('validKey', null as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when equalTo() receives invalid value (undefined)', () => {
-      const result = query.equalTo('validKey', undefined as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when equalTo() receives invalid value (undefined)', () => {
+      expect(() => query.equalTo('validKey', undefined as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when notEqualTo() receives invalid key', () => {
-      const result = query.notEqualTo('invalid@key!', 'value');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when notEqualTo() receives invalid key', () => {
+      expect(() => query.notEqualTo('invalid@key!', 'value')).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when notEqualTo() receives invalid value', () => {
-      const result = query.notEqualTo('validKey', {} as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when notEqualTo() receives invalid value', () => {
+      expect(() => query.notEqualTo('validKey', {} as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when referenceIn() receives invalid key', () => {
+    it('should throw when referenceIn() receives invalid key', () => {
       const subQuery = getQueryObject(client, 'content_type_uid');
-      const result = query.referenceIn('invalid@key!', subQuery);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+      expect(() => query.referenceIn('invalid@key!', subQuery)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when referenceNotIn() receives invalid key', () => {
+    it('should throw when referenceNotIn() receives invalid key', () => {
       const subQuery = getQueryObject(client, 'content_type_uid');
-      const result = query.referenceNotIn('invalid@key!', subQuery);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+      expect(() => query.referenceNotIn('invalid@key!', subQuery)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when tags() receives invalid value', () => {
-      const result = query.tags([{invalid: 'object'}] as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_ARRAY);
-      expect(result).toBe(query);
+    it('should throw when tags() receives invalid value', () => {
+      expect(() => query.tags([{invalid: 'object'}] as any)).toThrow(ErrorMessages.INVALID_VALUE_ARRAY);
     });
 
-    it('should log error and return this when search() receives invalid key', () => {
-      const result = query.search('invalid@search!');
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when search() receives invalid key', () => {
+      expect(() => query.search('invalid@search!')).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when lessThan() receives invalid key', () => {
-      const result = query.lessThan('invalid@key!', 10);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when lessThan() receives invalid key', () => {
+      expect(() => query.lessThan('invalid@key!', 10)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when lessThan() receives invalid value', () => {
-      const result = query.lessThan('validKey', {} as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when lessThan() receives invalid value', () => {
+      expect(() => query.lessThan('validKey', {} as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when lessThanOrEqualTo() receives invalid key', () => {
-      const result = query.lessThanOrEqualTo('invalid@key!', 10);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when lessThanOrEqualTo() receives invalid key', () => {
+      expect(() => query.lessThanOrEqualTo('invalid@key!', 10)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when lessThanOrEqualTo() receives invalid value', () => {
-      const result = query.lessThanOrEqualTo('validKey', [] as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when lessThanOrEqualTo() receives invalid value', () => {
+      expect(() => query.lessThanOrEqualTo('validKey', [] as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when greaterThan() receives invalid key', () => {
-      const result = query.greaterThan('invalid@key!', 10);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when greaterThan() receives invalid key', () => {
+      expect(() => query.greaterThan('invalid@key!', 10)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when greaterThan() receives invalid value', () => {
-      const result = query.greaterThan('validKey', null as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when greaterThan() receives invalid value', () => {
+      expect(() => query.greaterThan('validKey', null as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
-    it('should log error and return this when greaterThanOrEqualTo() receives invalid key', () => {
-      const result = query.greaterThanOrEqualTo('invalid@key!', 10);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_KEY);
-      expect(result).toBe(query);
+    it('should throw when greaterThanOrEqualTo() receives invalid key', () => {
+      expect(() => query.greaterThanOrEqualTo('invalid@key!', 10)).toThrow(ErrorMessages.INVALID_KEY);
     });
 
-    it('should log error and return this when greaterThanOrEqualTo() receives invalid value', () => {
-      const result = query.greaterThanOrEqualTo('validKey', undefined as any);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(result).toBe(query);
+    it('should throw when greaterThanOrEqualTo() receives invalid value', () => {
+      expect(() => query.greaterThanOrEqualTo('validKey', undefined as any)).toThrow(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     });
 
     it('should throw error when whereIn() receives invalid referenceUid', () => {
@@ -454,7 +404,7 @@ describe('Query class', () => {
   });
 });
 
-function getQueryObject(client: AxiosInstance, uid: string, queryObj?: { [key: string]: any }) {
+function getQueryObject(client: HttpClient, uid: string, queryObj?: { [key: string]: any }) {
   if (queryObj) return new Query(client, {}, {}, '', uid, queryObj);
 
   return new Query(client, {}, {}, '', uid);

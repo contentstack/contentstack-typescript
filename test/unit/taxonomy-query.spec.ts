@@ -1,12 +1,12 @@
 import { TaxonomyQuery } from "../../src/query";
-import { AxiosInstance, HttpClientParams, httpClient } from "@contentstack/core";
+import { HttpClient, HttpClientParams, httpClient } from '../../src/http';
 import MockAdapter from 'axios-mock-adapter';
 import { QueryOperation, QueryOperator, TaxonomyQueryOperation } from "../../src/common/types";
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 
 describe("Taxonomy-query class", () => {
     let taxonomyQuery: TaxonomyQuery;
-    let client: AxiosInstance;
+    let client: HttpClient;
 
     beforeAll(() => {
         client = httpClient(MOCK_CLIENT_OPTIONS);

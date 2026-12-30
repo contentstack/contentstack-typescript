@@ -1,6 +1,7 @@
 # Scripts
 
 - **validate-browser-safe.js** – Validates that SDK builds are browser-safe (no Node-only APIs).
+- **fix-types.js** – Completes the import paths in the type files after a build, and writes the CommonJS types.
 
 ## Sanity / reporting
 

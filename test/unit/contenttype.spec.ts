@@ -1,4 +1,4 @@
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import { ContentType } from '../../src/content-type';
 import MockAdapter from 'axios-mock-adapter';
 import { Entry } from '../../src/entries';
@@ -9,7 +9,7 @@ import { Query } from '../../src/query';
 
 describe('ContentType class', () => {
   let contentType: ContentType;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {

@@ -20,12 +20,6 @@ export const ErrorMessages = {
   
   // Regex validation errors
   INVALID_REGEX_PATTERN: 'Invalid regexPattern: Must be a valid regular expression',
-  
-  // Slack/Integration errors (for future use if sanity-report-ts-sdk.js is added)
-  SLACK_MESSAGE_FAILED: (details?: string) => 
-    `Failed to send Slack message. Check the SLACK_WEBHOOK_URL and SLACK_CHANNEL configuration and try again.${details ? ` Details: ${details}` : ''}`,
-  SLACK_FAILURE_DETAILS_FAILED: (details?: string) => 
-    `Failed to send failure details to Slack. Verify SLACK_WEBHOOK_URL, SLACK_CHANNEL, and SLACK_TOKEN settings and try again.${details ? ` Details: ${details}` : ''}`,
 } as const;
 
 /**
@@ -39,5 +33,4 @@ export enum ErrorCode {
   INVALID_ARGUMENT = 'INVALID_ARGUMENT',
   MISSING_STORAGE = 'MISSING_STORAGE',
   INVALID_REGEX = 'INVALID_REGEX',
-  SLACK_ERROR = 'SLACK_ERROR',
 }

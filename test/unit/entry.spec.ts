@@ -1,14 +1,14 @@
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 import { Entry } from '../../src/entries';
 import MockAdapter from 'axios-mock-adapter';
 import { entryFetchMock } from '../utils/mocks';
-import { getData } from '@contentstack/core';
+import { getData } from '../../src/http';
 import { ErrorMessages } from '../../src/common/error-messages';
 
 describe('Entry class', () => {
   let entry: Entry;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {
@@ -148,7 +148,7 @@ describe('Entry class', () => {
 });
 
 class TestVariants extends Entry {
-  constructor(client: AxiosInstance) {
+  constructor(client: HttpClient) {
     super(client, 'xyz', 'abc');
     this._client = client;
   }
@@ -164,7 +164,7 @@ class TestVariants extends Entry {
 }
 
 describe('Variants test', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {
@@ -210,7 +210,7 @@ describe('Variants test', () => {
 });
 
 describe('Fetch with variants', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
   let entry: Entry;
 

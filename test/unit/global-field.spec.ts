@@ -1,4 +1,4 @@
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import { GlobalField } from '../../src/global-field';
 import MockAdapter from 'axios-mock-adapter';
 import { gfieldFetchDataMock } from '../utils/mocks';
@@ -6,7 +6,7 @@ import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 
 describe('GlobalField class', () => {
   let gfield: GlobalField;
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
 
   beforeAll(() => {

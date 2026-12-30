@@ -1,6 +1,6 @@
 {
   "name": "@contentstack/delivery-sdk",
-  "version": "5.7.0",
+  "version": "6.0.0-beta.0",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,8 +16,18 @@
         "default": "./dist/modern/index.js"
       },
       "require": {
-        "types": "./dist/modern/index.d.ts",
+        "types": "./dist/modern/index.d.cts",
         "default": "./dist/modern/index.cjs"
+      }
+    },
+    "./utils": {
+      "import": {
+        "types": "./dist/modern/utils.d.ts",
+        "default": "./dist/modern/utils.js"
+      },
+      "require": {
+        "types": "./dist/modern/utils.d.cts",
+        "default": "./dist/modern/utils.cjs"
       }
     },
     "./package.json": "./package.json"
@@ -42,23 +52,21 @@
     "package": "npm run build && npm pack",
     "build": "npm run build:rollup && npm run build:types",
     "build:rollup": "NODE_OPTIONS='--max-old-space-size=16384' rollup -c",
-    "build:types": "tsc -p config/tsconfig.decl-esm.json",
+    "build:types": "tsc -p config/tsconfig.decl-esm.json && node scripts/fix-types.js",
     "husky-check": "npm run build && husky && chmod +x .husky/pre-commit",
     "prerelease": "npm run test:all && npm run validate:all"
   },
   "dependencies": {
-    "@contentstack/core": "^1.5.3",
-    "@contentstack/utils": "^1.9.1",
-    "axios": "^1.23.0"
+    "@contentstack/utils": "^1.9.1"
   },
   "files": [
     "dist",
     "package.json",
-    "README.md"
+    "README.md",
+    "MIGRATION.md"
   ],
   "overrides": {
-    "follow-redirects": "^1.16.2",
-    "qs": "6.16.1"
+    "follow-redirects": "^1.16.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -67,6 +75,8 @@
     "@rollup/plugin-replace": "^5.0.7",
     "@slack/bolt": "^4.7.3",
     "@types/jest": "^29.5.14",
+    "@types/qs": "^6.15.1",
+    "axios": "^1.23.0",
     "axios-mock-adapter": "^1.22.0",
     "dotenv": "^16.6.1",
     "http-server": "^14.1.1",
@@ -76,15 +86,20 @@
     "jest-html-reporter": "^3.10.2",
     "jest-html-reporters": "^3.1.7",
     "jest-junit": "^16.0.0",
+    "qs": "^6.17.2",
     "rollup": "^3.30.0",
     "rollup-plugin-esbuild": "^5.0.0",
     "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",
+    "tslib": "^2.9.1",
     "typescript": "~5.9.3"
   },
   "homepage": "https://github.com/contentstack/contentstack-typescript",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/contentstack/contentstack-typescript.git"
-  }
+  },
+  "sideEffects": [
+    "**/string-extensions.*"
+  ]
 }

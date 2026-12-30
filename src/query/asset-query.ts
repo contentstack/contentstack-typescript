@@ -1,9 +1,9 @@
 import { BaseQuery } from './base-query';
-import { AxiosInstance } from '@contentstack/core';
+import type { HttpClient } from '../http';
 import { Query } from './query';
 
 export class AssetQuery extends BaseQuery {
-  constructor(client: AxiosInstance) {
+  constructor(client: HttpClient) {
     super();
     this._client = client;
     this._urlPath = '/assets';

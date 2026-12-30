@@ -1,5 +1,5 @@
 // file deepcode ignore AttrAccessOnNull/test: <ignored in this unit test file due to the way method chaining is used with the contentType.entry().query() pattern.>
-import { AxiosInstance, httpClient } from '@contentstack/core';
+import { HttpClient, httpClient } from '../../src/http';
 import { ContentType } from '../../src/content-type';
 import MockAdapter from 'axios-mock-adapter';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
@@ -9,7 +9,7 @@ import { QueryOperation } from '../../src/common/types';
 
 describe('Query Operators API test cases', () => {
     let contentType: ContentType;
-    let client: AxiosInstance;
+    let client: HttpClient;
     let mockClient: MockAdapter;
   
     beforeAll(() => {

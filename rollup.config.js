@@ -36,7 +36,7 @@ function addJsExtension() {
 
 function createBuildConfig({ outDir, target, label }) {
   return {
-    input: 'src/index.ts',
+    input: ['src/index.ts', 'src/utils.ts'],
     output: [
       {
         dir: outDir,
@@ -92,10 +92,5 @@ export default [
     outDir: 'dist/modern',
     target: 'chrome91',
     label: 'modern',
-  }),
-  createBuildConfig({
-    outDir: 'dist/legacy',
-    target: 'es2020',
-    label: 'legacy',
   }),
 ];

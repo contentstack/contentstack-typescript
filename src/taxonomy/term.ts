@@ -1,4 +1,4 @@
-import { AxiosInstance, getData } from "@contentstack/core";
+import { HttpClient, getData } from '../http';
 import { encodePathSegment } from '../common/utils';
 
 /**
@@ -6,7 +6,7 @@ import { encodePathSegment } from '../common/utils';
  * @description Represents a published taxonomy term with methods to fetch term data, locales, ancestors, and descendants. Requires taxonomy_publish feature flag to be enabled.
  */
 export class Term {
-  protected _client: AxiosInstance;
+  protected _client: HttpClient;
   private _taxonomyUid: string;
   private _termUid: string;
   private _urlPath: string;
@@ -15,11 +15,11 @@ export class Term {
 
   /**
    * @constructor
-   * @param {AxiosInstance} client - The HTTP client instance
+   * @param {HttpClient} client - The HTTP client instance
    * @param {string} taxonomyUid - The taxonomy UID
    * @param {string} termUid - The term UID
    */
-  constructor(client: AxiosInstance, taxonomyUid: string, termUid: string) {
+  constructor(client: HttpClient, taxonomyUid: string, termUid: string) {
     this._client = client;
     this._taxonomyUid = taxonomyUid;
     this._termUid = termUid;

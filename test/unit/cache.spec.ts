@@ -1,5 +1,5 @@
 import MockAdapter from "axios-mock-adapter";
-import { httpClient, AxiosInstance } from "@contentstack/core";
+import { httpClient, HttpClient } from '../../src/http';
 import { handleRequest } from "../../src/cache";
 import { HOST_URL } from "../utils/constant";
 import { Policy, PersistenceStore } from "../../src/common/types";
@@ -18,7 +18,7 @@ function createMockPersistenceStore(): PersistenceStore {
 }
 
 describe("Cache handleRequest function", () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
   let apiKey: string;
   let resolve: jest.Mock<any, any>;

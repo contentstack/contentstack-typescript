@@ -7,7 +7,7 @@
 describe('Browser Environment - Dependency Safety Check', () => {
   describe('Critical: Detect Node.js-Only API Usage', () => {
     it('SDK should import successfully in browser environment (THE TEST THAT CATCHES YOUR ISSUE)', async () => {
-      // This test will FAIL if @contentstack/core or any dependency uses Node.js-only modules
+      // This test will FAIL if any dependency uses Node.js-only modules
       // In a real browser environment (or jsdom), fs/path/crypto won't be available
       try {
         // Try to import the entire SDK
@@ -59,10 +59,7 @@ describe('Browser Environment - Dependency Safety Check', () => {
       
       // Key dependencies to watch
       const criticalDeps = [
-        '@contentstack/core',
         '@contentstack/utils',
-        'axios',
-        'humps',
       ];
       
       criticalDeps.forEach(dep => {
@@ -72,26 +69,6 @@ describe('Browser Environment - Dependency Safety Check', () => {
       });
       
       expect(dependencies.length).toBeGreaterThan(0);
-    });
-
-    it('should check @contentstack/core for browser compatibility', async () => {
-      // This test specifically monitors core package
-      try {
-        const core = await import('@contentstack/core');
-        expect(core).toBeDefined();
-        console.log('✅ @contentstack/core imported successfully in browser environment');
-      } catch (error: any) {
-        console.error('❌ WARNING: @contentstack/core may have browser compatibility issues');
-        console.error('   Error:', error.message);
-        
-        if (error.message.includes('fs') || error.message.includes('Cannot find module')) {
-          console.error('❌ CRITICAL: @contentstack/core likely uses Node.js-only modules!');
-          console.error('   This will break browser builds!');
-        }
-        // Don't fail the test if it's just a warning, but log it
-        // Uncomment below to make it a hard failure:
-        // throw error;
-      }
     });
 
     it('should check @contentstack/utils for browser compatibility', async () => {

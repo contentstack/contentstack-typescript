@@ -1,4 +1,4 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { ErrorMessages } from '../common/error-messages';
 import { buildVariantRequestHeaders, encodePathSegment } from '../common/utils';
 
@@ -6,14 +6,14 @@ interface EntryResponse<T> {
   entry: T;
 }
 export class Entry {
-  protected _client: AxiosInstance;
+  protected _client: HttpClient;
   private _contentTypeUid: string;
   private _entryUid: string;
   private _urlPath: string;
   protected _variants: string;
   protected _variantsBranch: string;
   _queryParams: { [key: string]: string | number | string[] } = {};
-  constructor(client: AxiosInstance, contentTypeUid: string, entryUid: string) {
+  constructor(client: HttpClient, contentTypeUid: string, entryUid: string) {
     this._client = client;
     this._contentTypeUid = contentTypeUid;
     this._entryUid = entryUid;
@@ -117,12 +117,8 @@ export class Entry {
    */
   includeReference(...referenceFieldUid: (string | string[])[]): this {
     if (referenceFieldUid.length) {
-      referenceFieldUid.forEach(value => {
-        if (!Array.isArray(this._queryParams['include[]'])) {
-          this._queryParams['include[]'] = [];
-        }
-        (this._queryParams['include[]'] as string[]).push(...(Array.isArray(value) ? value : [value]));
-      });
+      const current = this._queryParams['include[]'];
+      this._queryParams['include[]'] = [...(Array.isArray(current) ? current : []), ...referenceFieldUid.flat()];
     } else {
       console.error(ErrorMessages.INVALID_ARGUMENT_STRING_OR_ARRAY);
     }

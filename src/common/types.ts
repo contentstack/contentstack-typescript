@@ -1,6 +1,5 @@
 /* eslint-disable @cspell/spellchecker */
-import { HttpClientParams } from "@contentstack/core";
-import { AxiosRequestConfig, AxiosResponse } from "axios";
+import type { HttpClientParams } from "../http";
 
 /**
  * Contract for cache persistence. Use @contentstack/persistence-plugin or a custom implementation.
@@ -51,7 +50,7 @@ export type queryParams = {
 export interface ContentstackPlugin {
   /**
    * Called before each request is sent
-   * @param config - Axios request configuration object (with possible custom properties)
+   * @param config - Request configuration object (with possible custom properties)
    * @returns Modified request configuration (can be sync or async)
    */
   onRequest(config: any): any;
@@ -59,7 +58,7 @@ export interface ContentstackPlugin {
   /**
    * Called after each response is received
    * @param request - The original request configuration
-   * @param response - Axios response object (with possible custom properties)
+   * @param response - Response object (with possible custom properties)
    * @param data - Response data
    * @returns Modified response object (can be sync or async)
    */
@@ -89,7 +88,6 @@ export interface StackConfig extends HttpClientParams {
   logHandler?: (level: string, data: any) => void;
   cacheOptions?: CacheOptions;
   live_preview?: LivePreview;
-  port?: number;
   debug?: boolean;
 }
 export interface CacheOptions {

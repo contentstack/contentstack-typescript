@@ -4,12 +4,12 @@
  * execution flow, and integration scenarios
  */
 import axios, { AxiosRequestConfig, AxiosResponse } from "axios";
-import * as core from "@contentstack/core";
+import * as core from '../../src/http';
 import * as Contentstack from "../../src/stack";
 import { Stack } from "../../src/stack";
 import { Policy, StackConfig, ContentstackPlugin } from "../../src/common/types";
 
-jest.mock("@contentstack/core");
+jest.mock('../../src/http');
 
 describe("Plugin-Interceptor Comprehensive Tests", () => {
   let mockHttpClient: any;
@@ -63,36 +63,6 @@ describe("Plugin-Interceptor Comprehensive Tests", () => {
   });
 
   describe("Interceptor Registration Order", () => {
-    it("should register retry interceptors before plugin interceptors", () => {
-      const mockPlugin = {
-        onRequest: jest.fn((req) => req),
-        onResponse: jest.fn((req, res, data) => res),
-      };
-
-      const config: StackConfig = {
-        apiKey: "test-api-key",
-        deliveryToken: "test-delivery-token",
-        environment: "test-env",
-        plugins: [mockPlugin],
-      };
-
-      Contentstack.stack(config);
-
-      // Verify registration order for request interceptors
-      expect(reqInterceptorCallOrder).toEqual(['retry', 'plugin']);
-      
-      // Verify registration order for response interceptors
-      expect(resInterceptorCallOrder).toContain('retry-success');
-      expect(resInterceptorCallOrder).toContain('retry-error');
-      expect(resInterceptorCallOrder).toContain('plugin-success');
-      
-      // Plugin response interceptor should be registered after retry response interceptor
-      // (which means plugins run BEFORE retry in the response chain due to Axios reverse order)
-      const pluginIndex = resInterceptorCallOrder.indexOf('plugin-success');
-      const retryIndex = resInterceptorCallOrder.indexOf('retry-success');
-      expect(pluginIndex).toBeGreaterThan(retryIndex);
-    });
-
     it("should handle empty plugins array", () => {
       const config: StackConfig = {
         apiKey: "test-api-key",
@@ -103,9 +73,9 @@ describe("Plugin-Interceptor Comprehensive Tests", () => {
 
       expect(() => Contentstack.stack(config)).not.toThrow();
       
-      // Should only have retry interceptors (but empty plugins array still triggers plugin registration)
-      expect(mockHttpClient.interceptors.request.use).toHaveBeenCalledTimes(2);
-      expect(mockHttpClient.interceptors.response.use).toHaveBeenCalledTimes(2);
+      // An empty array still registers the plugin interceptor
+      expect(mockHttpClient.interceptors.request.use).toHaveBeenCalledTimes(1);
+      expect(mockHttpClient.interceptors.response.use).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -254,8 +224,8 @@ describe("Plugin-Interceptor Comprehensive Tests", () => {
       expect(() => Contentstack.stack(config)).not.toThrow();
       
       // Verify all plugins were registered
-      expect(mockHttpClient.interceptors.request.use).toHaveBeenCalledTimes(2); // retry + plugin interceptor
-      expect(mockHttpClient.interceptors.response.use).toHaveBeenCalledTimes(2); // retry + plugin interceptor
+      expect(mockHttpClient.interceptors.request.use).toHaveBeenCalledTimes(1);
+      expect(mockHttpClient.interceptors.response.use).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -324,151 +294,6 @@ describe("Plugin-Interceptor Comprehensive Tests", () => {
 
         expect(() => Contentstack.stack(config)).not.toThrow();
       });
-    });
-  });
-
-  describe("Plugin Execution Flow", () => {
-    let retryRequestHandler: jest.Mock;
-    let retryResponseHandler: jest.Mock;
-    let retryResponseErrorHandler: jest.Mock;
-    let executionOrder: string[];
-
-    beforeEach(() => {
-      executionOrder = [];
-      
-      retryRequestHandler = jest.fn((req) => {
-        executionOrder.push('retry-request');
-        return { ...req, retryCount: (req.retryCount || 0) + 1 };
-      });
-      
-      retryResponseHandler = jest.fn((res) => {
-        executionOrder.push('retry-response');
-        return res;
-      });
-      
-      retryResponseErrorHandler = jest.fn((error, config, axiosInstance) => {
-        executionOrder.push('retry-error');
-        return Promise.reject(error);
-      });
-
-      // Mock the core functions
-      (core.retryRequestHandler as jest.Mock) = retryRequestHandler;
-      (core.retryResponseHandler as jest.Mock) = retryResponseHandler;
-      (core.retryResponseErrorHandler as jest.Mock) = retryResponseErrorHandler;
-
-      // Update mock to use real axios creation but with mocked interceptors
-      jest.spyOn(axios, 'create').mockImplementation((config) => {
-        const mockInstance = {
-          defaults: { ...config },
-          interceptors: {
-            request: {
-              use: jest.fn((handler) => {
-                // Store the handler for later execution
-                mockInstance.requestHandlers = mockInstance.requestHandlers || [];
-                mockInstance.requestHandlers.push(handler);
-                return mockInstance.requestHandlers.length - 1;
-              }),
-            },
-            response: {
-              use: jest.fn((successHandler, errorHandler) => {
-                mockInstance.responseHandlers = mockInstance.responseHandlers || [];
-                mockInstance.responseHandlers.push({ successHandler, errorHandler });
-                return mockInstance.responseHandlers.length - 1;
-              }),
-            },
-          },
-          request: jest.fn(),
-          get: jest.fn(),
-          post: jest.fn(),
-          put: jest.fn(),
-          delete: jest.fn(),
-          httpClientParams: config,
-        } as any;
-        
-        return mockInstance;
-      });
-    });
-
-    it("should execute request interceptors in correct order: retry -> plugins", () => {
-      const plugin1 = {
-        onRequest: jest.fn((req) => {
-          executionOrder.push('plugin1-request');
-          return req;
-        }),
-        onResponse: jest.fn((req, res, data) => {
-          executionOrder.push('plugin1-response');
-          return res;
-        }),
-      };
-
-      const plugin2 = {
-        onRequest: jest.fn((req) => {
-          executionOrder.push('plugin2-request');
-          return req;
-        }),
-        onResponse: jest.fn((req, res, data) => {
-          executionOrder.push('plugin2-response');
-          return res;
-        }),
-      };
-
-      const config: StackConfig = {
-        apiKey: "test-api-key",
-        deliveryToken: "test-delivery-token",
-        environment: "test-env",
-        plugins: [plugin1, plugin2],
-      };
-
-      Contentstack.stack(config);
-
-      // Verify interceptors were registered in correct order
-      const axiosInstance = (core.httpClient as jest.Mock).mock.results[0].value;
-      expect(axiosInstance.interceptors.request.use).toHaveBeenCalledTimes(2);
-      expect(axiosInstance.interceptors.response.use).toHaveBeenCalledTimes(2);
-
-      // Get the registered interceptor functions
-      const requestCalls = axiosInstance.interceptors.request.use.mock.calls;
-
-      // Simulate request execution order (Axios executes in registration order)
-      const retryRequestInterceptor = requestCalls[0][0];
-      const pluginRequestInterceptor = requestCalls[1][0];
-
-      const mockRequest = { url: '/test', method: 'GET' };
-      
-      // Execute request interceptors in order
-      let modifiedRequest = retryRequestInterceptor(mockRequest);
-      modifiedRequest = pluginRequestInterceptor(modifiedRequest);
-
-      expect(plugin1.onRequest).toHaveBeenCalled();
-      expect(plugin2.onRequest).toHaveBeenCalled();
-    });
-
-    it("should preserve retry count through plugin modifications", () => {
-      const retryCountModifyingPlugin = {
-        onRequest: jest.fn((req) => {
-          // Plugin tries to modify retry count
-          return {
-            ...req,
-            retryCount: 999, // Should not affect actual retry logic
-            customProperty: 'added',
-          };
-        }),
-        onResponse: jest.fn((req, res, data) => res),
-      };
-
-      const config: StackConfig = {
-        apiKey: "test-api-key",
-        deliveryToken: "test-delivery-token",
-        environment: "test-env",
-        plugins: [retryCountModifyingPlugin],
-      };
-
-      const stack = Contentstack.stack(config);
-      expect(stack).toBeInstanceOf(Stack);
-
-      // Verify plugin was registered
-      const axiosInstance = (core.httpClient as jest.Mock).mock.results[0].value;
-      expect(axiosInstance.interceptors.request.use).toHaveBeenCalledTimes(2);
     });
   });
 

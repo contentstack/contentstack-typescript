@@ -16,4 +16,7 @@ export type { ContentTypeQuery } from './query';
 export type { Taxonomy } from './taxonomy';
 export { ErrorMessages, ErrorCode } from './common/error-messages';
 
+export { APIError, HttpError } from './http';
+export type { FetchFunction, HttpClient, HttpClientParams, HttpRequestConfig, HttpResponse } from './http';
+
 export default contentstack;

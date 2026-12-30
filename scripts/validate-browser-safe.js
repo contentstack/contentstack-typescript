@@ -45,8 +45,8 @@ const FORBIDDEN_PATTERNS = [
 const BUNDLES_TO_CHECK = [
   'dist/modern/index.js',    // ESM bundle for browsers
   'dist/modern/index.cjs',   // CJS bundle
-  'dist/legacy/index.js',    // Legacy ESM
-  'dist/legacy/index.cjs',   // Legacy CJS
+  'dist/modern/utils.js',    // ESM entry for @contentstack/delivery-sdk/utils
+  'dist/modern/utils.cjs',   // CJS entry for @contentstack/delivery-sdk/utils
 ];
 
 console.log(`${colors.blue}🔍 Browser Bundle Safety Validator${colors.reset}\n`);

@@ -1,6 +1,6 @@
 import { BaseQuery } from '../../src/query';
 import { Query } from '../../src/query';
-import { httpClient, AxiosInstance } from '@contentstack/core';
+import { httpClient, HttpClient } from '../../src/http';
 import { MOCK_CLIENT_OPTIONS } from '../utils/constant';
 import MockAdapter from 'axios-mock-adapter';
 import { entryFindMock } from '../utils/mocks';
@@ -151,7 +151,7 @@ describe('BaseQuery class', () => {
 });
 
 class TestableBaseQuery extends BaseQuery {
-  constructor(client: AxiosInstance, urlPath: string | null = null) {
+  constructor(client: HttpClient, urlPath: string | null = null) {
     super();
     this._client = client;
     if (urlPath !== null) {
@@ -179,7 +179,7 @@ class TestableBaseQuery extends BaseQuery {
 }
 
 describe('BaseQuery find method', () => {
-  let client: AxiosInstance;
+  let client: HttpClient;
   let mockClient: MockAdapter;
   let query: TestableBaseQuery;
 

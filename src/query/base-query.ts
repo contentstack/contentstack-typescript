@@ -1,4 +1,4 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { Pagination } from '../common/pagination';
 import { FindResponse, params } from '../common/types';
 import { buildVariantRequestHeaders, encodeQueryParams } from '../common/utils';
@@ -7,7 +7,7 @@ import type { Query } from './query';
 export class BaseQuery extends Pagination {
   _parameters: params = {}; // Params of query class ?query={}
 
-  protected _client!: AxiosInstance;
+  protected _client!: HttpClient;
   protected _urlPath!: string;
   protected _variants!: string;
   protected _variantsBranch!: string;

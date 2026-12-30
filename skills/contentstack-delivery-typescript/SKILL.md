@@ -1,6 +1,6 @@
 ---
 name: contentstack-delivery-typescript
-description: Use for the public Delivery SDK API, stack initialization, and integration with @contentstack/core and utils.
+description: Use for the public Delivery SDK API, stack initialization, and the HTTP client in src/http.
 ---
 
 # Contentstack Delivery SDK – contentstack-typescript
@@ -8,7 +8,7 @@ description: Use for the public Delivery SDK API, stack initialization, and inte
 ## When to use
 
 - Changing how consumers initialize the SDK or call stack APIs
-- Updating dependencies on `@contentstack/core` or `@contentstack/utils`
+- Changing the HTTP client or the dependency on `@contentstack/utils`
 
 ## Instructions
 
@@ -19,7 +19,7 @@ description: Use for the public Delivery SDK API, stack initialization, and inte
 ### Design constraints
 
 - Preserve backward compatibility for public imports and options unless shipping a **semver major**.
-- HTTP and low-level client behavior often delegate to **`@contentstack/core`**—avoid duplicating retry or error logic; extend in one place when possible.
+- HTTP behavior lives in **`src/http`**, on native `fetch`: client and interceptors, retries, query strings and errors.
 
 ### Documentation
 

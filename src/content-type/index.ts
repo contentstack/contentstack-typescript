@@ -1,4 +1,4 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { HttpClient, getData } from '../http';
 import { encodePathSegment } from '../common/utils';
 import { Entry } from '../entries';
 import { Entries } from '../entries';
@@ -7,13 +7,13 @@ interface ContentTypeResponse<T> {
   content_type: T;
 }
 export class ContentType {
-  private _client: AxiosInstance;
+  private _client: HttpClient;
   private _contentTypeUid: string;
   private _urlPath: string;
 
   _queryParams: { [key: string]: string | number } = {};
 
-  constructor(client: AxiosInstance, contentTypeUid: string) {
+  constructor(client: HttpClient, contentTypeUid: string) {
     this._client = client;
     this._contentTypeUid = contentTypeUid;
     this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid)}`;

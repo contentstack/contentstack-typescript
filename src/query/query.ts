@@ -1,4 +1,4 @@
-import { AxiosInstance } from '@contentstack/core';
+import type { HttpClient } from '../http';
 import { BaseQuery } from './base-query';
 import { BaseQueryParameters, QueryOperation, QueryOperator, TaxonomyQueryOperation, params, queryParams } from '../common/types';
 import { encodePathSegment } from '../common/utils';
@@ -8,7 +8,7 @@ export class Query extends BaseQuery {
   private _contentTypeUid?: string;
 
   constructor(
-    client: AxiosInstance,
+    client: HttpClient,
     params: params,
     queryParams: queryParams,
     variants?: string,
@@ -16,7 +16,7 @@ export class Query extends BaseQuery {
     queryObj?: { [key: string]: any }
   );
   constructor(
-    client: AxiosInstance,
+    client: HttpClient,
     params: params,
     queryParams: queryParams,
     variants?: string,
@@ -25,7 +25,7 @@ export class Query extends BaseQuery {
     queryObj?: { [key: string]: any }
   );
   constructor(
-    client: AxiosInstance,
+    client: HttpClient,
     params: params,
     queryParams: queryParams,
     variants?: string,
@@ -37,8 +37,9 @@ export class Query extends BaseQuery {
     this._client = client;
     this._contentTypeUid = uid;
     this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid as string)}/entries`;
-    this._parameters = params || {};
-    this._queryParams = queryParams || {};
+    // Copies, so that queries made from the same object do not change each other.
+    this._parameters = { ...params };
+    this._queryParams = { ...queryParams };
     this._variants = variants || '';
 
     let variantsBranch = '';
@@ -60,6 +61,15 @@ export class Query extends BaseQuery {
       this._parameters = { ...this._parameters, ...resolvedQueryObj };
     }
   }
+  /** Combines operators on one field, so that `greaterThan(...).lessThan(...)` is a range. */
+  private addOperators(key: string, operators: { [operator: string]: any }): void {
+    const current = this._parameters[key];
+    const isOperators =
+      !!current && typeof current === 'object' && !Array.isArray(current) && Object.keys(current).every((name) => name.startsWith('$'));
+
+    this._parameters[key] = isOperators ? { ...current, ...operators } : operators;
+  }
+
   // Validate if input is alphanumeric 
   private isValidAlphanumeric(input: string): boolean {
     const alphanumericRegex = /^[a-zA-Z0-9_.-]+$/;
@@ -114,15 +124,14 @@ export class Query extends BaseQuery {
     additionalData?: object
   ): Query {
     if (!this.isValidAlphanumeric(fieldUid)) {
-      console.error(ErrorMessages.INVALID_FIELD_UID);
-      return this;
+      throw new Error(ErrorMessages.INVALID_FIELD_UID);
     }
     if (queryOperation == QueryOperation.EQUALS) {
       this._parameters[fieldUid] = fields;
     }
     else {
       const parameterValue: { [key in QueryOperation]?: string | string[] } = { [queryOperation]: fields, ...additionalData };
-      this._parameters[fieldUid] = parameterValue;
+      this.addOperators(fieldUid, parameterValue);
     }
     return this;
   }
@@ -143,14 +152,13 @@ export class Query extends BaseQuery {
    */
   regex(fieldUid: string, regexPattern: string, options?: string): Query {
     if (!this.isValidAlphanumeric(fieldUid)) {
-      console.error(ErrorMessages.INVALID_FIELD_UID);
-      return this;
+      throw new Error(ErrorMessages.INVALID_FIELD_UID);
     }
     if (!this.isValidRegexPattern(regexPattern)) {
       throw new Error(ErrorMessages.INVALID_REGEX_PATTERN);
     }
     else {
-      this._parameters[fieldUid] = options ? { $regex: regexPattern, $options: options } : { $regex: regexPattern };
+      this.addOperators(fieldUid, options ? { $regex: regexPattern, $options: options } : { $regex: regexPattern });
       return this;
     }
   }
@@ -179,7 +187,7 @@ export class Query extends BaseQuery {
     if (!this.isValidAlphanumeric(referenceUid)) {
       throw new Error(ErrorMessages.INVALID_REFERENCE_UID(referenceUid));
     }
-    this._parameters[referenceUid] = { '$in_query': queryInstance._parameters };
+    this.addOperators(referenceUid, { '$in_query': queryInstance._parameters });
     return this;
   }
 
@@ -207,7 +215,7 @@ export class Query extends BaseQuery {
     if (!this.isValidAlphanumeric(referenceUid)) {
       throw new Error(ErrorMessages.INVALID_REFERENCE_UID(referenceUid));
     }
-    this._parameters[referenceUid] = { '$nin_query': queryInstance._parameters };
+    this.addOperators(referenceUid, { '$nin_query': queryInstance._parameters });
     return this;
   }
 
@@ -277,14 +285,12 @@ export class Query extends BaseQuery {
    */
   containedIn(key: string, value: (string | number | boolean)[]): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (!this.isValidValue(value)) {
-      console.error(ErrorMessages.INVALID_VALUE_ARRAY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_ARRAY);
     }
-    this._parameters[key] = { '$in': value };
+    this.addOperators(key, { '$in': value });
     return this;
   }
 
@@ -305,14 +311,12 @@ export class Query extends BaseQuery {
    */
   notContainedIn(key: string, value: (string | number | boolean)[]): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (!this.isValidValue(value)) {
-      console.error(ErrorMessages.INVALID_VALUE_ARRAY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_ARRAY);
     }
-    this._parameters[key] = { '$nin': value };
+    this.addOperators(key, { '$nin': value });
     return this;
   }
 
@@ -332,10 +336,9 @@ export class Query extends BaseQuery {
    */
   exists(key: string): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
-    this._parameters[key] = { '$exists': true };
+    this.addOperators(key, { '$exists': true });
     return this;
   }
 
@@ -355,10 +358,9 @@ export class Query extends BaseQuery {
    */
   notExists(key: string): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
-    this._parameters[key] = { '$exists': false };
+    this.addOperators(key, { '$exists': false });
     return this;
   }
 
@@ -426,12 +428,10 @@ export class Query extends BaseQuery {
    */
   equalTo(key: string, value: string | number | boolean): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
     this._parameters[key] = value;
     return this;
@@ -453,14 +453,12 @@ export class Query extends BaseQuery {
    */
   notEqualTo(key: string, value: string | number | boolean): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
-    this._parameters[key] = { '$ne': value };
+    this.addOperators(key, { '$ne': value });
     return this;
   }
 
@@ -481,10 +479,9 @@ export class Query extends BaseQuery {
    */
   referenceIn(key: string, query: Query): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
-    this._parameters[key] = { '$in_query': query._parameters };
+    this.addOperators(key, { '$in_query': query._parameters });
     return this;
   }
 
@@ -505,10 +502,9 @@ export class Query extends BaseQuery {
    */
   referenceNotIn(key: string, query: Query): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
-    this._parameters[key] = { '$nin_query': query._parameters };
+    this.addOperators(key, { '$nin_query': query._parameters });
     return this;
   }
 
@@ -527,8 +523,7 @@ export class Query extends BaseQuery {
    */
   tags(values: (string | number | boolean)[]): Query {
     if (!this.isValidValue(values)) {
-      console.error(ErrorMessages.INVALID_VALUE_ARRAY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_ARRAY);
     }
     this._parameters['tags'] = values;
     return this;
@@ -549,8 +544,7 @@ export class Query extends BaseQuery {
    */
   search(key: string): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     this._queryParams['typeahead'] = key
     return this
@@ -572,15 +566,13 @@ export class Query extends BaseQuery {
    */
   lessThan(key: string, value: (string | number)): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
 
-    this._parameters[key] = { '$lt': value };
+    this.addOperators(key, { '$lt': value });
     return this;
   }
 
@@ -600,14 +592,12 @@ export class Query extends BaseQuery {
    */
   lessThanOrEqualTo(key: string, value: (string | number)): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
-    this._parameters[key] = { '$lte': value };
+    this.addOperators(key, { '$lte': value });
     return this;
   }
 
@@ -627,14 +617,12 @@ export class Query extends BaseQuery {
    */
   greaterThan(key: string, value: (string | number)): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
-    this._parameters[key] = { '$gt': value };
+    this.addOperators(key, { '$gt': value });
     return this;
   }
 
@@ -654,14 +642,12 @@ export class Query extends BaseQuery {
    */
   greaterThanOrEqualTo(key: string, value: (string | number)): Query {
     if (!this.isValidAlphanumeric(key)) {
-      console.error(ErrorMessages.INVALID_KEY);
-      return this;
+      throw new Error(ErrorMessages.INVALID_KEY);
     }
     if (typeof value !== 'string' && typeof value !== 'number') {
-      console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      return this;
+      throw new Error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
     }
-    this._parameters[key] = { '$gte': value };
+    this.addOperators(key, { '$gte': value });
     return this;
   }
 }

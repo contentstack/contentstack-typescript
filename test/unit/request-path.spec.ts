@@ -113,16 +113,15 @@ describe('Request path against a local server', () => {
   });
 
   describe('connections', () => {
-    const supported = typeof (process as any).getBuiltinModule === 'function';
-
-    (supported ? it : it.skip)('reuses one connection across requests and stacks', async () => {
+    it('reuses one connection across requests and stacks', async () => {
       for (let i = 0; i < 5; i++) await createStack().asset().find();
 
       expect(connections).toBeLessThanOrEqual(1);
     });
 
-    it('keeps an agent setting from the user', () => {
-      expect(createStack({ httpsAgent: false }).getClient().defaults.httpsAgent).toBe(false);
+    it.each(['httpAgent', 'httpsAgent', 'proxy', 'adapter', 'paramsSerializer'])('rejects the removed option %s', (name) => {
+      expect(() => createStack({ [name]: {} })).toThrow(`Removed in version 6: ${name}`);
+      expect(() => createStack({ [name]: false })).not.toThrow();
     });
   });
 
@@ -174,6 +173,20 @@ describe('Request path against a local server', () => {
     });
   });
 
+  describe('independent queries', () => {
+    it('does not share filters, paging or references between queries of one entry object', async () => {
+      const entries = createStack().contentType('a').entry().includeReference('author');
+      const first = entries.query().equalTo('title', 'x').limit(1);
+      entries.includeReference('category');
+      await entries.query().find();
+      await first.find();
+
+      expect(requests[0].url).not.toContain('query=');
+      expect(requests[0].url).not.toContain('limit');
+      expect(requests[1].url).not.toContain('category');
+    });
+  });
+
   describe('UIDs in the URL', () => {
     it('cannot reach another endpoint or add parameters', async () => {
       let raw = '';
@@ -215,15 +228,25 @@ describe('Request path against a local server', () => {
       expect(requests).toHaveLength(2);
     });
 
-    it('does not retry client errors', async () => {
-      status = 404;
-      await expect(find()).rejects.toMatchObject({ status: 404 });
+    it.each([401, 404])('does not retry a %i response', async (code) => {
+      status = code;
+      await expect(find()).rejects.toMatchObject({ status: code });
       expect(requests).toHaveLength(1);
     });
 
-    it.each([401, 429])('keeps the real error after the last %i retry', async (code) => {
-      status = code;
-      await expect(find()).rejects.toMatchObject({ status: code, error_code: code, error_message: 'failed' });
+    it('sends five requests for a 429 response, then rejects with the real error', async () => {
+      status = 429;
+      await expect(find()).rejects.toMatchObject({ status: 429, error_code: 429, error_message: 'failed' });
+      expect(requests).toHaveLength(5);
+    });
+
+    it('runs plugins once per call, not once per try', async () => {
+      status = 503;
+      const onRequest = jest.fn((config: any) => config);
+      await expect(find({ plugins: [{ onRequest, onResponse: (_req, res) => res }] })).rejects.toMatchObject({ status: 503 });
+
+      expect(requests).toHaveLength(3);
+      expect(onRequest).toHaveBeenCalledTimes(1);
     });
 
     it.each(['onRequest', 'onResponse'])('rejects when a plugin throws in %s', async (hook) => {
