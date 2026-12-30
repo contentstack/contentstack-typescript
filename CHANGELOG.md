@@ -9,10 +9,16 @@ Breaking: `contentstack.Utils` moved to `@contentstack/delivery-sdk/utils`.
 Breaking: 401 responses are not retried. Plugins run once per call, not once per try.
 Breaking: Remove `setPort()`, `setDebug()`, the Slack error messages and the unreachable `dist/legacy` build.
 New: The options `fetch` and `fetchOptions`, for proxies and for the cache settings of Next.js.
+New: Plugins can take part in every step of a call, with the hooks `setup`, `handleRequest`, `handleFetch`, `onRetry` and `onError`. All hooks are optional, and `stack.use()` adds a plugin later.
+New: `@contentstack/delivery-sdk/cache-tags` names the entries and assets in a response, so that Vercel, Next.js and Contentstack Launch can clear only the pages that changed.
+New: Persistence stores can be asynchronous and receive cache tags. The policy `STALE_WHILE_REVALIDATE` returns the cached copy and refreshes it in the background. Equal requests at the same time are sent once when a cache policy is on.
+New: Methods for the rest of the Content Delivery API: `includeAll()`, `includePublishDetails()`, `includeTaxonomyTerms()`, `includeRules()`, `showErrors()`, `count()`, nested embedded items, `only()` and `except()` for references, `includeGlobalFieldSchema()` for global fields, `includeBranch()` for content types, locales for taxonomies and terms, and locale, fallback and variants for entries by taxonomy.
 New: Export the classes `APIError` and `HttpError`, and the types of the HTTP client.
 Fix: Queries made from the same entry object no longer share filters and paging.
+Fix: Sync sends `startDate` as `start_from`, the documented name.
+Fix: Live preview and sync requests skip the cache, which could return an old draft or an old sync result.
 Fix: TypeScript projects with `moduleResolution` set to `node16` or `nodenext` get the real types. They silently became `any` before, so the compiler can now report mistakes that it missed.
-Enhancement: The SDK takes 8 KB gzipped in a browser bundle, down from 76 KB in 5.6.2, and loads about ten times faster in Node.
+Enhancement: The SDK takes 9 KB gzipped in a browser bundle, down from 76 KB in 5.6.2, and loads about ten times faster in Node.
 
 ### Version: 5.7.0
 #### Date: Dec-30-2026

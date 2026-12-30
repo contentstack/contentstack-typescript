@@ -49,6 +49,24 @@ export class Taxonomy {
   }
 
   /**
+   * @method locale
+   * @memberof Taxonomy
+   * @description Asks for the taxonomy in one locale.
+   * @param {string} locale - Code of the locale
+   * @returns {Taxonomy}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.taxonomy('taxonomy_uid').locale('fr-fr').fetch();
+   */
+  locale(locale: string): this {
+    this._queryParams.locale = locale;
+
+    return this;
+  }
+
+  /**
    * @method includeFallback
    * @memberof Taxonomy
    * @description Falls back through the branch locale hierarchy when the taxonomy is not published in the requested locale.

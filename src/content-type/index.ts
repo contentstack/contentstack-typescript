@@ -11,7 +11,7 @@ export class ContentType {
   private _contentTypeUid: string;
   private _urlPath: string;
 
-  _queryParams: { [key: string]: string | number } = {};
+  _queryParams: { [key: string]: string | number | string[] } = {};
 
   constructor(client: HttpClient, contentTypeUid: string) {
     this._client = client;
@@ -42,6 +42,41 @@ export class ContentType {
   }
 
   /**
+   * @method includeBranch
+   * @memberof ContentType
+   * @description Adds the name of the branch.
+   * @returns {ContentType}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').includeBranch().fetch();
+   */
+  includeBranch(): this {
+    this._queryParams.include_branch = 'true';
+
+    return this;
+  }
+
+  /**
+   * @method addParams
+   * @memberof ContentType
+   * @description Adds query parameters that have no method of their own.
+   * @param {object} paramObj - Names and values of the parameters
+   * @returns {ContentType}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').addParams({ include_global_field_schema: 'true' }).fetch();
+   */
+  addParams(paramObj: { [key: string]: string | number | string[] }): this {
+    this._queryParams = { ...this._queryParams, ...paramObj } as typeof this._queryParams;
+
+    return this;
+  }
+
+  /**
    * @method fetch
    * @memberof ContentType
    * @description Fetches the contentType data on the basis of the contentType uid
@@ -53,7 +88,7 @@ export class ContentType {
    * const result = await stack.contentType(contenttype_uid).fetch();
    */
   async fetch<T>(): Promise<T> {
-    const response = await getData(this._client, this._urlPath);
+    const response = await getData(this._client, this._urlPath, { params: this._queryParams });
 
     if (response.content_type) return response.content_type as T;
 

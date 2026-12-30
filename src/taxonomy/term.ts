@@ -45,6 +45,60 @@ export class Term {
   }
 
   /**
+   * @method locale
+   * @memberof Term
+   * @description Asks for the term in one locale.
+   * @param {string} locale - Code of the locale
+   * @returns {Term}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.taxonomy('taxonomy_uid').term('term_uid').locale('fr-fr').fetch();
+   */
+  locale(locale: string): this {
+    this._queryParams.locale = locale;
+
+    return this;
+  }
+
+  /**
+   * @method skip
+   * @memberof Term
+   * @description Skips the first items of locales(), ancestors() or descendants().
+   * @param {number} skip - Number of items to skip
+   * @returns {Term}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.taxonomy('taxonomy_uid').term('term_uid').skip(10).descendants();
+   */
+  skip(skip: number): this {
+    this._queryParams.skip = skip;
+
+    return this;
+  }
+
+  /**
+   * @method limit
+   * @memberof Term
+   * @description Limits the items of locales(), ancestors() or descendants().
+   * @param {number} limit - Most items to return
+   * @returns {Term}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.taxonomy('taxonomy_uid').term('term_uid').limit(10).descendants();
+   */
+  limit(limit: number): this {
+    this._queryParams.limit = limit;
+
+    return this;
+  }
+
+  /**
    * @method includeFallback
    * @memberof Term
    * @description Falls back through the branch locale hierarchy when the term is not published in the requested locale.

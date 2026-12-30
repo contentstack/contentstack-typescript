@@ -57,6 +57,16 @@ function canFallBackToCache(error: any): boolean {
   return !status || status === 429 || status >= 500;
 }
 
+/** Requests on their way, per store, so that stacks for different content never share one. */
+const pendingRequests = new WeakMap<object, Map<string, Promise<any>>>();
+
+function getPending(store: object): Map<string, Promise<any>> {
+  let requests = pendingRequests.get(store);
+  if (!requests) pendingRequests.set(store, (requests = new Map()));
+
+  return requests;
+}
+
 /**
  * Handles cache requests based on the cache policy
  * @param {CacheOptions} cacheOptions - Cache configuration options
@@ -80,12 +90,22 @@ export async function handleRequest(
     throw new Error(ErrorMessages.MISSING_PERSISTENCE_STORE);
   }
 
+  // Preview content changes without a new URL, and a sync token must always reach the API.
+  const preview = config.headers?.live_preview;
+  if ((preview && preview !== 'init') || config.url?.includes('/stacks/sync')) {
+    try {
+      return resolve(await defaultAdapter(config));
+    } catch (error) {
+      return reject(error);
+    }
+  }
+
   const cacheKey = generateCacheKey(apiKey, config);
 
   // A broken store (full, blocked or corrupt) must not fail a request that can still be served.
-  const readCache = () => {
+  const readCache = async () => {
     try {
-      const data = cacheStore.getItem(cacheKey, config.contentTypeUid);
+      const data = await cacheStore.getItem(cacheKey, config.contentTypeUid);
 
       return data ? { data, status: 200, statusText: 'OK', headers: {}, config: {} } : undefined;
     } catch {
@@ -93,19 +113,37 @@ export async function handleRequest(
     }
   };
 
-  const fetchAndStore = async () => {
+  const loadAndStore = async () => {
     const apiResponse = await defaultAdapter(config);
-    if (!apiResponse.data) return { apiResponse };
+    if (!apiResponse.data) return apiResponse;
 
     const data = JSON.parse(apiResponse.data);
     try {
-      // The store gets its own copy, so callers can change the response without changing the cache.
-      cacheStore.setItem(cacheKey, JSON.parse(apiResponse.data), config.contentTypeUid, cacheOptions.maxAge);
+      const args = [cacheKey, data, config.contentTypeUid, cacheOptions.maxAge] as const;
+      await (cacheOptions.tags ? cacheStore.setItem(...args, cacheOptions.tags(config, data)) : cacheStore.setItem(...args));
     } catch {
       // The response is still valid without being cached.
     }
 
-    return { apiResponse, result: { ...apiResponse, data } };
+    return apiResponse;
+  };
+
+  // Equal requests at the same time share one request. A caller that can abort gets its own.
+  const fetchAndStore = async () => {
+    let pending = config.signal ? undefined : getPending(cacheStore).get(cacheKey);
+    if (!pending) {
+      pending = loadAndStore();
+      if (!config.signal) {
+        const requests = getPending(cacheStore);
+        const done = () => requests.delete(cacheKey);
+        requests.set(cacheKey, pending);
+        pending.then(done, done);
+      }
+    }
+    const apiResponse = await pending;
+
+    // Every caller parses its own copy, so changes to a response reach neither the cache nor another caller.
+    return { apiResponse, result: apiResponse.data ? { ...apiResponse, data: JSON.parse(apiResponse.data) } : undefined };
   };
 
   try {
@@ -120,14 +158,21 @@ export async function handleRequest(
           if (!canFallBackToCache(error)) return reject(error);
           failure = error;
         }
-        const cached = readCache();
+        const cached = await readCache();
 
         return cached ? resolve(cached) : reject(failure);
       }
+      case Policy.STALE_WHILE_REVALIDATE:
       case Policy.CACHE_THEN_NETWORK:
       case Policy.CACHE_ELSE_NETWORK: {
-        const cached = readCache();
-        if (cached) return resolve(cached);
+        const cached = await readCache();
+        if (cached) {
+          resolve(cached);
+          // The caller has an answer already, so a failed refresh only means that the copy stays older.
+          if (cacheOptions.policy === Policy.STALE_WHILE_REVALIDATE) await fetchAndStore().catch(() => undefined);
+
+          return;
+        }
 
         const { apiResponse, result } = await fetchAndStore();
 

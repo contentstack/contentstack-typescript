@@ -36,7 +36,7 @@ function addJsExtension() {
 
 function createBuildConfig({ outDir, target, label }) {
   return {
-    input: ['src/index.ts', 'src/utils.ts'],
+    input: ['src/index.ts', 'src/utils.ts', 'src/cache-tags.ts'],
     output: [
       {
         dir: outDir,

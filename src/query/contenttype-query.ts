@@ -25,4 +25,21 @@ export class ContentTypeQuery extends BaseQuery {
 
     return this;
   }
+
+  /**
+   * @method includeBranch
+   * @memberof ContentTypeQuery
+   * @description Adds the name of the branch.
+   * @returns {ContentTypeQuery}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType().includeBranch().find();
+   */
+  includeBranch(): this {
+    this._queryParams.include_branch = 'true';
+
+    return this;
+  }
 }

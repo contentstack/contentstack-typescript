@@ -221,8 +221,115 @@ See [@contentstack/persistence-plugin](https://www.npmjs.com/package/@contentsta
 | Policy | What it does |
 | --- | --- |
 | `CACHE_ELSE_NETWORK`, `CACHE_THEN_NETWORK` | Returns the cached copy if there is one. Otherwise calls the API and caches the result. |
+| `STALE_WHILE_REVALIDATE` | Returns the cached copy at once, and refreshes it in the background for the next call. |
 | `NETWORK_ELSE_CACHE` | Calls the API first. Returns the cached copy on network errors, 429 and 5xx responses. |
 | `IGNORE_CACHE` | Never reads or writes the cache. |
+
+Live preview and sync requests always go to the API.
+
+A store is any object with `getItem` and `setItem`, and both can be asynchronous. This one uses the runtime cache of Vercel, which all functions in a region share:
+
+```typescript
+import { getCache } from '@vercel/functions';
+import { getCacheTags } from '@contentstack/delivery-sdk/cache-tags';
+
+const cacheOptions = {
+  policy: Policy.CACHE_ELSE_NETWORK,
+  maxAge: 3600000, // milliseconds
+  tags: getCacheTags,
+  persistenceStore: {
+    getItem: (key) => getCache().get(key),
+    setItem: (key, value, _contentTypeUid, maxAge, tags) => getCache().set(key, value, { ttl: maxAge / 1000, tags }),
+  },
+};
+```
+
+### Clear only the pages that changed
+
+With cache tags, publishing an entry clears just the pages that use it. The `cacheTags` plugin names the entries, references and assets in each response, and passes the tags to your host. It has its own import, so it adds nothing to other projects.
+
+| Host | Plugin |
+| --- | --- |
+| Next.js 16 with Cache Components, inside a `'use cache'` function | `cacheTags((tags) => cacheTag(...tags))`, with `cacheTag` from `next/cache` |
+| Vercel Functions, with any framework | `cacheTags(addCacheTag)`, with `addCacheTag` from `@vercel/functions` |
+| Contentstack Launch and others with a `Cache-Tag` header | `cacheTags((tags) => tags.forEach((tag) => pageTags.add(tag)))`, and send `pageTags` in the header |
+
+```typescript
+import { cacheTag } from 'next/cache';
+import { cacheTags } from '@contentstack/delivery-sdk/cache-tags';
+
+const stack = contentstack.stack({
+  apiKey: 'your-api-key',
+  deliveryToken: 'your-delivery-token',
+  environment: 'your-environment',
+  plugins: [cacheTags((tags) => cacheTag(...tags))],
+});
+
+export async function getBlog(uid: string) {
+  'use cache';
+  return stack.contentType('blog').entry(uid).includeReference('author').fetch();
+}
+```
+
+Then clear the tags in the route that receives your Contentstack webhook. Check that the request comes from your webhook first, for example with a secret header.
+
+```typescript
+import { revalidateTag } from 'next/cache';
+import { getWebhookTags } from '@contentstack/delivery-sdk/cache-tags';
+
+export async function POST(request: Request) {
+  if (request.headers.get('x-webhook-secret') !== process.env.WEBHOOK_SECRET) return new Response(null, { status: 401 });
+  for (const tag of getWebhookTags(await request.json())) revalidateTag(tag, { expire: 0 });
+  return new Response();
+}
+```
+
+- Lists are cleared when any entry of their content type is published, since a new entry can join them.
+- A query that filters on a field of another entry, such as `whereIn`, is not cleared when that other entry changes. Add a tag for it yourself.
+- Next.js 15 and older can't tag a response after loading it. Use one tag for all content there: `fetchOptions: { next: { tags: ['contentstack'] } }`.
+
+### Plugins
+
+A plugin can take part in every step of a call. All hooks are optional, and all except `setup` can be asynchronous.
+
+| Hook | When it runs | What it can do |
+| --- | --- | --- |
+| `setup(stack)` | Once, when the plugin is added | Read or extend the stack |
+| `onRequest(request)` | Once per call | Return a changed request |
+| `handleRequest(request, next)` | Around the whole call, with the cache and retries | Answer by itself with `{ data }`, measure, or call `next` again |
+| `handleFetch(url, init, next)` | Around each request on the network | Use a proxy, sign or log requests |
+| `onRetry({ error, request, attempt, delay })` | Before each new try | Return another delay, or `false` to stop |
+| `onResponse(request, response, data)` | After a successful call | Return a changed response |
+| `onError(error, request)` | After a failed call, or when a hook threw | Answer with `{ data }`, or throw another error |
+
+`request.resource` says what the call asks for, such as `{ type: 'entry', uid, contentTypeUid }`.
+
+```typescript
+import contentstack, { ContentstackPlugin } from '@contentstack/delivery-sdk';
+
+const timing: ContentstackPlugin = {
+  name: 'timing',
+  async handleRequest(request, next) {
+    const start = performance.now();
+    try {
+      return await next(request);
+    } finally {
+      console.log(request.resource?.type, performance.now() - start);
+    }
+  },
+};
+
+const stack = contentstack.stack({
+  apiKey: 'your-api-key',
+  deliveryToken: 'your-delivery-token',
+  environment: 'your-environment',
+  plugins: [timing],
+});
+
+stack.use(anotherPlugin); // or add one later
+```
+
+Find more in [examples/custom-plugin.ts](https://github.com/contentstack/contentstack-typescript/blob/main/examples/custom-plugin.ts).
 
 ### Errors, retries and timeouts
 

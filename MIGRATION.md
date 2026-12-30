@@ -115,6 +115,18 @@ jsonToHTML({ entry, paths: ['body'] });
 | `onRequest` and `onResponse` of plugins | Once per try | Once per call |
 | `retryLimit` for 429 responses | One request less than the limit | The number of requests in total |
 
+## Plugins
+
+Plugins for version 5 work as they are, with two differences: they run once per call instead of once per try, and headers and errors have the changes described below. To act on every try, use the new `handleFetch` or `onRetry` hook. The README lists all hooks.
+
+## Sync
+
+`startDate` now reaches the API as `start_from`, the name in the API documentation. Version 5 sent `start_date`. If a sync with `startDate` returned everything before, it now returns only items published from that date on.
+
+## Cache
+
+Live preview and sync requests no longer use the cache. Before, a preview could show an old draft, and a repeated sync token returned the old result.
+
 ## Code that uses the client directly
 
 `stack.getClient()` returns a small client with `get()`, `request()`, `defaults` and `interceptors`, which work as in Axios. Other Axios methods are gone.

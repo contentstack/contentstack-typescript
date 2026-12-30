@@ -1,3 +1,41 @@
+/** What a call asks for, so that plugins don't have to read the URL. */
+export interface Resource {
+  type:
+    | 'entry'
+    | 'entries'
+    | 'asset'
+    | 'assets'
+    | 'content_type'
+    | 'content_types'
+    | 'global_field'
+    | 'global_fields'
+    | 'taxonomy'
+    | 'taxonomies'
+    | 'term'
+    | 'terms'
+    | 'sync';
+  /** UID of the entry, asset, content type, global field, taxonomy or term, if the call asks for one. */
+  uid?: string;
+  contentTypeUid?: string;
+  taxonomyUid?: string;
+}
+
+export interface RetryInfo {
+  error: any;
+  request: HttpRequestConfig;
+  /** Number of requests sent so far for this call. */
+  attempt: number;
+  /** Milliseconds until the next request. */
+  delay: number;
+}
+
+/** Lets plugins take part in the steps between the interceptors. */
+export interface HttpHooks {
+  handleRequest(request: HttpRequestConfig, send: (request: HttpRequestConfig) => Promise<HttpResponse>): Promise<HttpResponse>;
+  /** Returns the delay to use, or false to stop. */
+  onRetry(retry: RetryInfo): Promise<number | false>;
+}
+
 /** A request as plugins, interceptors and adapters see it. Custom properties are kept. */
 export interface HttpRequestConfig {
   url?: string;
@@ -8,6 +46,8 @@ export interface HttpRequestConfig {
   /** Milliseconds before a request fails. 0 turns the timeout off. */
   timeout?: number;
   signal?: AbortSignal;
+  /** What the call asks for. Set by the SDK. */
+  resource?: Resource;
   [key: string]: any;
 }
 

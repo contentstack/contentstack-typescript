@@ -1,4 +1,4 @@
-import type { HttpClient } from '../http';
+import { type HttpClient, getData } from '../http';
 import { BaseQuery } from './base-query';
 import { BaseQueryParameters, QueryOperation, QueryOperator, TaxonomyQueryOperation, params, queryParams } from '../common/types';
 import { encodePathSegment } from '../common/utils';
@@ -122,7 +122,7 @@ export class Query extends BaseQuery {
     queryOperation: QueryOperation | TaxonomyQueryOperation,
     fields: string | string[] | number | number[] | object | boolean,
     additionalData?: object
-  ): Query {
+  ): this {
     if (!this.isValidAlphanumeric(fieldUid)) {
       throw new Error(ErrorMessages.INVALID_FIELD_UID);
     }
@@ -150,7 +150,7 @@ export class Query extends BaseQuery {
    * const result = await query.regex('title','^Demo', 'i').find() // regex with options
    * @returns {Query}
    */
-  regex(fieldUid: string, regexPattern: string, options?: string): Query {
+  regex(fieldUid: string, regexPattern: string, options?: string): this {
     if (!this.isValidAlphanumeric(fieldUid)) {
       throw new Error(ErrorMessages.INVALID_FIELD_UID);
     }
@@ -182,7 +182,7 @@ export class Query extends BaseQuery {
    * @param {Query} queryInstance - The Query instance to include in the where clause.
    * @returns {Query} - Returns the Query instance for chaining.
    */
-  whereIn(referenceUid: string, queryInstance: Query): Query {
+  whereIn(referenceUid: string, queryInstance: Query): this {
     // eslint-disable-next-line @typescript-eslint/naming-convention, prettier/prettier
     if (!this.isValidAlphanumeric(referenceUid)) {
       throw new Error(ErrorMessages.INVALID_REFERENCE_UID(referenceUid));
@@ -210,7 +210,7 @@ export class Query extends BaseQuery {
    * @param {Query} queryInstance - The Query instance to include in the where clause.
    * @returns {Query} - Returns the Query instance for chaining.
    */
-  whereNotIn(referenceUid: string, queryInstance: Query): Query {
+  whereNotIn(referenceUid: string, queryInstance: Query): this {
     // eslint-disable-next-line @typescript-eslint/naming-convention, prettier/prettier
     if (!this.isValidAlphanumeric(referenceUid)) {
       throw new Error(ErrorMessages.INVALID_REFERENCE_UID(referenceUid));
@@ -238,7 +238,7 @@ export class Query extends BaseQuery {
    * @param {...Query[]} queryObjects - The Query instances to apply the query to.
    * @returns {Query} - Returns the Query instance for chaining.
    */
-  queryOperator(queryType: QueryOperator, ...queryObjects: Query[]): Query {
+  queryOperator(queryType: QueryOperator, ...queryObjects: Query[]): this {
     const paramsList: BaseQueryParameters[] = [];
     for (const queryItem of queryObjects) {
       paramsList.push(queryItem._parameters);
@@ -283,7 +283,7 @@ export class Query extends BaseQuery {
    * 
    * @returns {Query}
    */
-  containedIn(key: string, value: (string | number | boolean)[]): Query {
+  containedIn(key: string, value: (string | number | boolean)[]): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -309,7 +309,7 @@ export class Query extends BaseQuery {
    * 
    * @returns {Query}
    */
-  notContainedIn(key: string, value: (string | number | boolean)[]): Query {
+  notContainedIn(key: string, value: (string | number | boolean)[]): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -334,7 +334,7 @@ export class Query extends BaseQuery {
    * 
    * @returns {Query}
    */
-  exists(key: string): Query {
+  exists(key: string): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -356,7 +356,7 @@ export class Query extends BaseQuery {
    * 
    * @returns {Query}
    */
-  notExists(key: string): Query {
+  notExists(key: string): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -379,7 +379,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  or(...queries: Query[]): Query {
+  or(...queries: Query[]): this {
     const paramsList: BaseQueryParameters[] = [];
     for (const queryItem of queries) {
       paramsList.push(queryItem._parameters);
@@ -403,7 +403,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  and(...queries: Query[]): Query {
+  and(...queries: Query[]): this {
     const paramsList: BaseQueryParameters[] = [];
     for (const queryItem of queries) {
       paramsList.push(queryItem._parameters);
@@ -426,7 +426,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  equalTo(key: string, value: string | number | boolean): Query {
+  equalTo(key: string, value: string | number | boolean): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -451,7 +451,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  notEqualTo(key: string, value: string | number | boolean): Query {
+  notEqualTo(key: string, value: string | number | boolean): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -477,7 +477,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  referenceIn(key: string, query: Query): Query {
+  referenceIn(key: string, query: Query): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -500,7 +500,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  referenceNotIn(key: string, query: Query): Query {
+  referenceNotIn(key: string, query: Query): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -521,7 +521,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  tags(values: (string | number | boolean)[]): Query {
+  tags(values: (string | number | boolean)[]): this {
     if (!this.isValidValue(values)) {
       throw new Error(ErrorMessages.INVALID_VALUE_ARRAY);
     }
@@ -542,7 +542,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  search(key: string): Query {
+  search(key: string): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -564,7 +564,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  lessThan(key: string, value: (string | number)): Query {
+  lessThan(key: string, value: (string | number)): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -590,7 +590,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  lessThanOrEqualTo(key: string, value: (string | number)): Query {
+  lessThanOrEqualTo(key: string, value: (string | number)): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -615,7 +615,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  greaterThan(key: string, value: (string | number)): Query {
+  greaterThan(key: string, value: (string | number)): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -640,7 +640,7 @@ export class Query extends BaseQuery {
    *  
    * @returns {Query}
    */
-  greaterThanOrEqualTo(key: string, value: (string | number)): Query {
+  greaterThanOrEqualTo(key: string, value: (string | number)): this {
     if (!this.isValidAlphanumeric(key)) {
       throw new Error(ErrorMessages.INVALID_KEY);
     }
@@ -649,5 +649,23 @@ export class Query extends BaseQuery {
     }
     this.addOperators(key, { '$gte': value });
     return this;
+  }
+
+  /**
+   * @method count
+   * @memberof Query
+   * @description Asks for the number of matching entries only, without their content.
+   * @returns {Promise<number>}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().query().equalTo('featured', true).count();
+   */
+  async count(): Promise<number> {
+    const options = this.getRequestOptions();
+    const response = await getData(this._client, this._urlPath, { ...options, params: { ...options.params, count: 'true' } });
+
+    return response.count ?? response.entries ?? response.assets;
   }
 }

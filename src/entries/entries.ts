@@ -27,17 +27,18 @@ export class Entries extends BaseQuery {
    * const result = await stack.contentType("contentTypeUid").entry().except("fieldUID").find()
    *
    * @param {string} fieldUid - field uid to exclude
+   * @param {string} referenceUid - UID of an included reference field, to choose fields of that entry instead
    * @returns {Entries} - returns Entries object for chaining method calls
    */
-  except(fieldUid: string|string[]): this {
+  except(fieldUid: string|string[], referenceUid = 'BASE'): this {
     if (Array.isArray(fieldUid)) {
       let i = 0;
       for (const uid of fieldUid) {
-        this._queryParams[`except[BASE][${i}]`] = uid;
+        this._queryParams[`except[${referenceUid}][${i}]`] = uid;
         i++;
       }
     } else {
-      this._queryParams["except[BASE][]"] = fieldUid;
+      this._queryParams[`except[${referenceUid}][]`] = fieldUid;
     }
 
     return this;
@@ -56,6 +57,95 @@ export class Entries extends BaseQuery {
    */
   includeBranch(): Entries {
     this._queryParams.include_branch = 'true';
+
+    return this;
+  }
+
+  /**
+   * @method includeAll
+   * @memberof Entries
+   * @description Includes the content of every reference, without naming the fields.
+   * @param {number} depth - How many levels of references to include, up to 5. The API includes 1 by default
+   * @returns {Entries}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().includeAll(2).find();
+   */
+  includeAll(depth?: number): this {
+    this._queryParams.include_all = 'true';
+    if (depth !== undefined) this._queryParams.include_all_depth = depth;
+
+    return this;
+  }
+
+  /**
+   * @method includePublishDetails
+   * @memberof Entries
+   * @description Adds the publish details of every environment.
+   * @returns {Entries}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().includePublishDetails().find();
+   */
+  includePublishDetails(): this {
+    this._queryParams.include_publish_details = 'true';
+
+    return this;
+  }
+
+  /**
+   * @method includeTaxonomyTerms
+   * @memberof Entries
+   * @description Adds the names of the taxonomy terms to the entries.
+   * @param {boolean} resolveFallback - Also look for the name in the fallback locales
+   * @returns {Entries}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().includeTaxonomyTerms().find();
+   */
+  includeTaxonomyTerms(resolveFallback = false): this {
+    this._queryParams.include_taxonomy_terms = 'true';
+    if (resolveFallback) this._queryParams.resolve_taxonomy_fallback = 'true';
+
+    return this;
+  }
+
+  /**
+   * @method includeRules
+   * @memberof Entries
+   * @description Adds the field visibility rules.
+   * @returns {Entries}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().includeRules().find();
+   */
+  includeRules(): this {
+    this._queryParams.include_rules = 'true';
+
+    return this;
+  }
+
+  /**
+   * @method showErrors
+   * @memberof Entries
+   * @description Adds an `errors` list to the response when too many variants are requested. The API allows 5 by default.
+   * @returns {Entries}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().variants(['v1', 'v2']).showErrors().find();
+   */
+  showErrors(): this {
+    this._queryParams.show_errors = 'true';
 
     return this;
   }
@@ -81,6 +171,8 @@ export class Entries extends BaseQuery {
    * @method includeEmbeddedItems
    * @memberof Entries
    * @description Include Embedded Objects (Entries and Assets) along with entry/entries details.
+   * @param {string} type - 'BASE' for one level, or 'RECURSIVE' for items inside embedded items too
+   * @param {number} depth - Most levels for 'RECURSIVE', up to 5
    * @returns {Entries}
    * @example
    * import contentstack from '@contentstack/delivery-sdk'
@@ -88,8 +180,9 @@ export class Entries extends BaseQuery {
    * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
    * const result = await stack.contentType(contentType_uid).entry().includeEmbeddedItems().find();
    */
-  includeEmbeddedItems(): Entries {
-    this._queryParams['include_embedded_items[]'] = 'BASE';
+  includeEmbeddedItems(type: 'BASE' | 'RECURSIVE' = 'BASE', depth?: number): Entries {
+    this._queryParams['include_embedded_items[]'] = type;
+    if (depth !== undefined) this._queryParams.embedded_items_depth = depth;
 
     return this;
   }
@@ -220,19 +313,35 @@ export class Entries extends BaseQuery {
    * const result = await stack.contentType("contentTypeUid").entry().only("fieldUID").find()
    *
    * @param {string} fieldUid - field uid to select
+   * @param {string} referenceUid - UID of an included reference field, to choose fields of that entry instead
    * @returns {Entries} - returns Entries object for chaining method calls
    */
-  only(fieldUid: string|string[]): this {
+  only(fieldUid: string|string[], referenceUid = 'BASE'): this {
     if (Array.isArray(fieldUid)) {
       let i = 0;
       for (const uid of fieldUid) {
-        this._queryParams[`only[BASE][${i}]`] = uid;
+        this._queryParams[`only[${referenceUid}][${i}]`] = uid;
         i++;
       }
     } else {
-      this._queryParams["only[BASE][]"] = fieldUid;
+      this._queryParams[`only[${referenceUid}][]`] = fieldUid;
     }
     return this;
+  }
+
+  /**
+   * @method count
+   * @memberof Entries
+   * @description Asks for the number of entries only, without their content.
+   * @returns {Promise<number>}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.contentType('blog').entry().count();
+   */
+  count(): Promise<number> {
+    return this.query().count();
   }
 
   /**

@@ -152,6 +152,24 @@ export class Asset {
   }
 
   /**
+   * @method addParams
+   * @memberof Asset
+   * @description Adds query parameters that have no method of their own.
+   * @param {object} paramObj - Names and values of the parameters
+   * @returns {Asset}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * const result = await stack.asset('asset_uid').addParams({ key: 'value' }).fetch();
+   */
+  addParams(paramObj: { [key: string]: string | number | string[] }): this {
+    this._queryParams = { ...this._queryParams, ...paramObj } as typeof this._queryParams;
+
+    return this;
+  }
+
+  /**
    * @method fetch
    * @memberof Asset
    * @description Fetches the asset data on the basis of the asset uid

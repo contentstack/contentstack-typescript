@@ -30,6 +30,16 @@
         "default": "./dist/modern/utils.cjs"
       }
     },
+    "./cache-tags": {
+      "import": {
+        "types": "./dist/modern/cache-tags.d.ts",
+        "default": "./dist/modern/cache-tags.js"
+      },
+      "require": {
+        "types": "./dist/modern/cache-tags.d.cts",
+        "default": "./dist/modern/cache-tags.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

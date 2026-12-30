@@ -3,6 +3,7 @@ import { handleRequest } from '../cache';
 import { Stack as StackClass } from './stack';
 import { Policy, StackConfig, ContentstackPlugin, Region } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
+import { addInterceptors, createFetch, createHooks } from '../plugins';
 import * as Utility from '../common/utils';
 
 const version = '{{VERSION}}';
@@ -99,7 +100,9 @@ export function stack(config: StackConfig): StackClass {
   defaultConfig.headers['X-User-Agent'] = 'contentstack-delivery-typescript/' + version;
 
 
-  const client = httpClient(defaultConfig);
+  // Filled by `use()`. The hooks read it on each call.
+  const plugins: ContentstackPlugin[] = [];
+  const client = httpClient({ ...defaultConfig, fetch: createFetch(plugins, config.fetch) }, createHooks(plugins));
 
   if (config.logHandler) client.defaults.logHandler = config.logHandler;
 
@@ -179,24 +182,10 @@ export function stack(config: StackConfig): StackClass {
     }
   }
 
-  if (config.plugins) {
-    const plugins = config.plugins;
-    // Each plugin gets the settled result of the previous one, whether it is sync or async.
-    const runPlugins = (initial: any, step: (plugin: ContentstackPlugin, value: any) => any) =>
-      plugins.reduce(
-        (value: any, plugin) =>
-          typeof value?.then === 'function' ? value.then((v: any) => step(plugin, v)) : step(plugin, value),
-        initial
-      );
+  addInterceptors(client, plugins);
 
-    client.interceptors.request.use((reqConfig: any): any =>
-      runPlugins(reqConfig, (pluginInstance, value) => pluginInstance.onRequest(value))
-    );
+  const stackInstance = new StackClass(client, config, plugins);
+  for (const plugin of config.plugins ?? []) stackInstance.use(plugin);
 
-    client.interceptors.response.use((response: any) =>
-      runPlugins(response, (pluginInstance, value) => pluginInstance.onResponse(value.request, value, value.data))
-    );
-  }
-
-  return new StackClass(client, config);
+  return stackInstance;
 }

@@ -47,6 +47,6 @@ export class APIError extends Error {
       return new APIError(message || `Request failed with status ${status}.`, body.error_code || body.code || status, status);
     }
 
-    return new APIError(error?.message || 'Unknown error.', error?.code || status || 'UNKNOWN_ERROR', status, error?.cause);
+    return new APIError(error?.message || 'Unknown error.', error?.code || status || 'UNKNOWN_ERROR', status, error instanceof HttpError ? error.cause : error);
   }
 }

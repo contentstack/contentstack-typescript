@@ -256,7 +256,7 @@ describe("Contentstack", () => {
 
     expect(stackInstance).toBeInstanceOf(Stack);
     expect(reqInterceptor).toHaveBeenCalledWith(expect.any(Function));
-    expect(resInterceptor).toHaveBeenCalledWith(expect.any(Function));
+    expect(resInterceptor).toHaveBeenCalledWith(expect.any(Function), expect.any(Function));
 
     createHttpClientMock.mockReset();
     done();
@@ -452,7 +452,7 @@ describe("Contentstack", () => {
   });
 
   describe('plugin interceptors execution', () => {
-    it('should execute plugin onRequest and onResponse methods', () => {
+    it('should execute plugin onRequest and onResponse methods', async () => {
       const mockOnRequest = jest.fn((req) => req);
       const mockOnResponse = jest.fn((req, res, data) => res);
       let requestInterceptor: any;
@@ -498,7 +498,7 @@ describe("Contentstack", () => {
 
       // Test request interceptor execution
       const mockRequest = { url: '/test' };
-      requestInterceptor(mockRequest);
+      await requestInterceptor(mockRequest);
       expect(mockOnRequest).toHaveBeenCalledWith(mockRequest);
 
       // Test response interceptor execution
@@ -506,11 +506,11 @@ describe("Contentstack", () => {
         request: {},
         data: {},
       };
-      responseInterceptor(mockResponse);
+      await responseInterceptor(mockResponse);
       expect(mockOnResponse).toHaveBeenCalledWith(mockResponse.request, mockResponse, mockResponse.data);
     });
 
-    it('should handle multiple plugins in order', () => {
+    it('should handle multiple plugins in order', async () => {
       const executionOrder: string[] = [];
       let requestInterceptor: any;
 
@@ -558,7 +558,7 @@ describe("Contentstack", () => {
       createStackInstance(config);
 
       const mockRequest = { url: '/test' };
-      requestInterceptor(mockRequest);
+      await requestInterceptor(mockRequest);
 
       expect(executionOrder).toEqual(['plugin1', 'plugin2']);
     });

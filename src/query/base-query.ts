@@ -1,4 +1,4 @@
-import { HttpClient, getData } from '../http';
+import { HttpClient, HttpRequestConfig, getData } from '../http';
 import { Pagination } from '../common/pagination';
 import { FindResponse, params } from '../common/types';
 import { buildVariantRequestHeaders, encodeQueryParams } from '../common/utils';
@@ -214,6 +214,12 @@ export class BaseQuery extends Pagination {
    */
 
   async find<T>(encode: boolean = false): Promise<FindResponse<T>> {
+    const response = await getData(this._client, this._urlPath, this.getRequestOptions(encode));
+
+    return response as FindResponse<T>;
+  }
+
+  protected getRequestOptions(encode = false): HttpRequestConfig {
     let requestParams: { [key: string]: any } = this._queryParams;
 
     if (Object.keys(this._parameters).length > 0) {
@@ -226,7 +232,7 @@ export class BaseQuery extends Pagination {
       requestParams = { ...this._queryParams, query: queryParams };
     }
 
-    const getRequestOptions: any = { 
+    const options: HttpRequestConfig = { 
       params: requestParams,
       // Add contentTypeUid to config for improved caching (extract from URL if possible)
       contentTypeUid: this.extractContentTypeUidFromUrl()
@@ -234,14 +240,13 @@ export class BaseQuery extends Pagination {
 
     const variantHeaders = buildVariantRequestHeaders(this._variants, this._variantsBranch);
     if (variantHeaders) {
-      getRequestOptions.headers = {
-        ...getRequestOptions.headers,
+      options.headers = {
+        ...options.headers,
         ...variantHeaders
       };
     }
-    const response = await getData(this._client, this._urlPath, getRequestOptions);
 
-    return response as FindResponse<T>;
+    return options;
   }
 
   /**

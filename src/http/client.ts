@@ -1,7 +1,7 @@
 import { HttpError } from './errors';
 import { getRetryDelay, wait } from './retry';
 import { buildUrl } from './serialize';
-import type { FetchFunction, HttpAdapter, HttpClient, HttpClientParams, HttpRequestConfig, HttpResponse, InterceptorManager } from './types';
+import type { FetchFunction, HttpAdapter, HttpHooks, HttpClient, HttpClientParams, HttpRequestConfig, HttpResponse, InterceptorManager } from './types';
 
 type Handler = { onFulfilled?: ((value: any) => any) | null; onRejected?: ((error: any) => any) | null };
 
@@ -147,7 +147,7 @@ function statusError(response: HttpResponse): HttpError {
 }
 
 /** A small HTTP client on native `fetch`, with the parts of the Axios interface that plugins rely on. */
-export function httpClient(options: HttpClientParams & { defaultHostname?: string }): HttpClient {
+export function httpClient(options: HttpClientParams & { defaultHostname?: string }, hooks?: HttpHooks): HttpClient {
   const { fetch: customFetch, fetchOptions, onError, ...rest } = options;
   const protocol = options.insecure ? 'http' : 'https';
   const baseURL =
@@ -182,7 +182,9 @@ export function httpClient(options: HttpClientParams & { defaultHostname?: strin
           })
         );
         if (delay === undefined) throw error;
-        await wait(delay, config.signal).catch(() => {
+        const wantedDelay = hooks ? await hooks.onRetry({ error, request: config, attempt, delay }) : delay;
+        if (wantedDelay === false) throw error;
+        await wait(wantedDelay, config.signal).catch(() => {
           throw new HttpError('The request was aborted.', 'ABORTED', config);
         });
       }
@@ -206,7 +208,7 @@ export function httpClient(options: HttpClientParams & { defaultHostname?: strin
       for (const { onFulfilled, onRejected } of requestInterceptors.list().reverse()) {
         chain = chain.then(onFulfilled, onRejected);
       }
-      chain = chain.then(send);
+      chain = chain.then((request) => (hooks ? hooks.handleRequest(request, send) : send(request)));
       for (const { onFulfilled, onRejected } of responseInterceptors.list()) {
         chain = chain.then(onFulfilled, onRejected);
       }

@@ -1,4 +1,4 @@
-import { StackConfig, SyncStack, SyncType, LivePreviewQuery } from '../common/types';
+import { ContentstackPlugin, StackConfig, SyncStack, SyncType, LivePreviewQuery } from '../common/types';
 import { HttpClient, getData } from '../http';
 import { Asset } from '../assets';
 import { AssetQuery } from '../query';
@@ -13,7 +13,9 @@ import { Taxonomy } from '../taxonomy';
 export class Stack {
   readonly config: StackConfig;
   private _client: HttpClient;
-  constructor(client: HttpClient, config: StackConfig) {
+  private readonly _plugins: ContentstackPlugin[];
+  constructor(client: HttpClient, config: StackConfig, plugins: ContentstackPlugin[] = []) {
+    this._plugins = plugins;
     this._client = client;
     this.config = config;
     this._client.stackConfig = this.config;
@@ -128,10 +130,29 @@ export class Stack {
   }
 
   /**
+   * @method use
+   * @memberof Stack
+   * @description Adds a plugin. It takes part in every call made after this one.
+   * @param {ContentstackPlugin} plugin - The plugin to add
+   * @returns {Stack}
+   * @example
+   * import contentstack from '@contentstack/delivery-sdk'
+   *
+   * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
+   * stack.use({ onError: (error) => console.error(error.message) });
+   */
+  use(plugin: ContentstackPlugin): this {
+    this._plugins.push(plugin);
+    plugin.setup?.(this);
+
+    return this;
+  }
+
+  /**
    * @method sync
    * @memberof Stack
    * @description Syncs your Contentstack data with your app and ensures that the data is always up-to-date by providing delta updates
-   * @param {object} params - params is an object that supports 'locale', 'start_date', 'content_type_uid', and 'type' queries.
+   * @param {object} params - params is an object that supports 'locale', 'startFrom', 'content_type_uid', and 'type' queries.
    * @example
    * import contentstack from '@contentstack/delivery-sdk'
    *
@@ -146,7 +167,7 @@ export class Stack {
    * import contentstack from '@contentstack/delivery-sdk'
    *
    * const stack = contentstack.stack({ apiKey: "apiKey", deliveryToken: "deliveryToken", environment: "environment" });
-   * await stack.sync({ 'start_date': '2018-10-22'})    //For initializing sync with entries published after a specific date
+   * await stack.sync({ startFrom: '2018-10-22' })    //For initializing sync with entries published after a specific date
    * @example
    * import contentstack from '@contentstack/delivery-sdk'
    *

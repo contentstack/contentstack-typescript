@@ -1,11 +1,14 @@
 /* eslint-disable @cspell/spellchecker */
-import type { HttpClientParams } from "../http";
+import type { FetchFunction, HttpClientParams, HttpRequestConfig, HttpResponse, RetryInfo } from "../http";
+import type { Stack } from "../stack";
 
 /**
  * Contract for cache persistence. Use @contentstack/persistence-plugin or a custom implementation.
  */
 export interface PersistenceStore {
-  setItem(key: string, value: any, contentTypeUid?: string, maxAge?: number): void;
+  /** Can return a promise, so that shared stores such as Redis work too. `tags` comes from `cacheOptions.tags`. */
+  setItem(key: string, value: any, contentTypeUid?: string, maxAge?: number, tags?: string[]): any;
+  /** Returns the value or a promise of it, or nothing if there is none. */
   getItem(key: string, contentTypeUid?: string): any;
 }
 
@@ -18,51 +21,56 @@ export type queryParams = {
   [key: string]: string | boolean | number | string[];
 };
 
+type MaybePromise<T> = T | Promise<T>;
+
 /**
- * Interface for creating Contentstack plugins
+ * A plugin can take part in every step of a call. All hooks are optional, and all except `setup` can be async.
+ * One call runs them in this order: `onRequest`, `handleRequest` around the rest, the cache, `handleFetch` for
+ * each request that is sent, `onRetry` before each new try, and then `onResponse` or `onError`.
  *
  * @example
  * ```typescript
- * import { ContentstackPlugin } from '@contentstack/delivery-sdk';
+ * const timing: ContentstackPlugin = {
+ *   name: 'timing',
+ *   async handleRequest(request, next) {
+ *     const start = Date.now();
+ *     try {
+ *       return await next(request);
+ *     } finally {
+ *       console.log(request.resource?.type, Date.now() - start);
+ *     }
+ *   },
+ * };
  *
- * class MyPlugin implements ContentstackPlugin {
- *   onRequest(config: any): any {
- *     // Modify request configuration
- *     console.log('Processing request:', config.url);
- *     return { ...config, headers: { ...config.headers, 'X-Custom-Header': 'value' } };
- *   }
- *
- *   onResponse(request: any, response: any, data: any): any {
- *     // Process response data
- *     console.log('Processing response:', response.status);
- *     return { ...response, data: { ...data, processed: true } };
- *   }
- * }
- *
- * const stack = contentstack.stack({
- *   apiKey: 'your-api-key',
- *   deliveryToken: 'your-delivery-token',
- *   environment: 'your-environment',
- *   plugins: [new MyPlugin()]
- * });
+ * const stack = contentstack.stack({ apiKey, deliveryToken, environment, plugins: [timing] });
  * ```
  */
 export interface ContentstackPlugin {
+  /** For your own use, such as in logs. */
+  name?: string;
+  /** Called once, when the plugin is added to a stack. */
+  setup?(stack: Stack): void;
+  /** Called once per call. Return a changed request, or nothing to keep it. */
+  onRequest?(request: any): any;
   /**
-   * Called before each request is sent
-   * @param config - Request configuration object (with possible custom properties)
-   * @returns Modified request configuration (can be sync or async)
+   * Goes around the whole call, with the cache and all retries. Call `next(request)` to go on, more than once if
+   * needed, or return `{ data }` to answer without the API.
    */
-  onRequest(config: any): any;
-
+  handleRequest?(
+    request: HttpRequestConfig,
+    next: (request: HttpRequestConfig) => Promise<HttpResponse>
+  ): Promise<Pick<HttpResponse, 'data'> & Partial<HttpResponse>>;
+  /** Goes around each request on the network. Has the same arguments as `fetch`, and `next` sends it. */
+  handleFetch?(url: string, init: any, next: FetchFunction): ReturnType<FetchFunction>;
+  /** Called before the SDK tries again. Return other milliseconds to wait, false to stop, or nothing. */
+  onRetry?(retry: RetryInfo): MaybePromise<number | false | void>;
+  /** Called with a successful response. Return a changed response, or nothing to keep it. */
+  onResponse?(request: any, response: any, data: any): any;
   /**
-   * Called after each response is received
-   * @param request - The original request configuration
-   * @param response - Response object (with possible custom properties)
-   * @param data - Response data
-   * @returns Modified response object (can be sync or async)
+   * Called when a call failed, or when another hook threw. Return `{ data }` to answer anyway, throw another error to
+   * replace it, or return nothing to keep it.
    */
-  onResponse(request: any, response: any, data: any): any;
+  onError?(error: any, request?: HttpRequestConfig): MaybePromise<{ data: any } | void>;
 }
 
 // External Types
@@ -96,6 +104,8 @@ export interface CacheOptions {
   persistenceStore?: PersistenceStore;
   /** Maximum age for cached items in milliseconds; passed to the store when writing. */
   maxAge?: number;
+  /** Names the tags of a response, for stores that can clear items by tag. Pass `getCacheTags`. */
+  tags?: (request: HttpRequestConfig, data: any) => string[];
 }
 
 export enum Policy {
@@ -103,6 +113,8 @@ export enum Policy {
   CACHE_THEN_NETWORK = "CACHE_THEN_NETWORK",
   CACHE_ELSE_NETWORK = "CACHE_ELSE_NETWORK",
   NETWORK_ELSE_CACHE = "NETWORK_ELSE_CACHE",
+  /** Returns the cached copy at once, and refreshes it in the background for the next call. */
+  STALE_WHILE_REVALIDATE = "STALE_WHILE_REVALIDATE",
 }
 
 export interface SyncStack {
@@ -123,6 +135,9 @@ export interface SyncType {
   contentTypeUid?: string;
   type?: PublishType[] | PublishType | string;
   locale?: string;
+  /** Only items published from this ISO date on. */
+  startFrom?: string;
+  /** Same as `startFrom`. */
   startDate?: string;
 }
 
