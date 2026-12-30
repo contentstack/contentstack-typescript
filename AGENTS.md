@@ -18,7 +18,7 @@
 | Build | Rollup (`rollup -c`), declaration emit (`config/tsconfig.decl-esm.json`) → `dist/modern/` |
 | Tests | Jest: `test/unit`, `test/api`, browser config; Playwright for e2e (`test/e2e`); bundler smoke tests under `test/bundlers/` |
 | Lint / coverage | No root `lint` script—use `npm run validate:all` and `.github/workflows/coverage-check.yml` for quality gates |
-| CI | `.github/workflows/coverage-check.yml`, `check-branch.yml`, `sca-scan.yml`, `policy-scan.yml`, `npm-publish.yml` |
+| CI | `.github/workflows/coverage-check.yml`, `check-version-bump.yml`, `sca-scan.yml`, `policy-scan.yml`, `release.yml` |
 
 ## Commands (quick reference)
 

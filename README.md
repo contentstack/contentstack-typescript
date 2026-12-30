@@ -236,7 +236,7 @@ try {
 }
 ```
 
-Network errors such as DNS failures and connection resets are retried. So are 429 responses. Server errors (5xx) are not retried unless you ask for it:
+The SDK retries network errors, 401 and 429 responses, and the server errors 500, 502, 503 and 504. By default a server error is retried twice, with a growing delay. Use these options to change that, or `retryOnError: false` to turn retries off:
 
 ```typescript
 const stack = contentstack.stack({
@@ -244,9 +244,9 @@ const stack = contentstack.stack({
   deliveryToken: 'your-delivery-token',
   environment: 'your-environment',
   timeout: 10000, // milliseconds, default 30000
-  retryLimit: 3, // default 5
-  retryDelay: 500, // milliseconds, default 300
-  retryCondition: (error) => error.response?.status >= 500,
+  retryLimit: 3,
+  retryDelay: 500, // milliseconds
+  retryCondition: (error) => error.response?.status === 408, // retried as well
 });
 ```
 

@@ -184,7 +184,7 @@ export function stack(config: StackConfig): StackClass {
   }
 
   // Retry policy handlers.
-  // Network-layer errors (DNS failures, connection resets, etc.) are retried
+  // Network-layer errors (DNS failures, connection resets, etc.) and 5xx responses are retried
   // by default, composed on top of any user-supplied retryCondition.
   // The user's retryCondition reference is never replaced — only wrapped.
   const combinedRetryCondition = (error: any) => {
@@ -197,10 +197,25 @@ export function stack(config: StackConfig): StackClass {
         error: e,
       });
     }
-    return Utility.isTransientNetworkError(error);
+    return Utility.isTransientNetworkError(error) || Utility.isTransientServerError(error);
   };
-  const errorHandler = (error: any) => {
-    return retryResponseErrorHandler(error, { ...config, retryCondition: combinedRetryCondition }, client);
+  const errorHandler = async (error: any) => {
+    // Errors from outside the HTTP client, such as a throwing plugin, have no request to retry.
+    if (!error?.config) throw error;
+
+    const retryConfig = { ...config, retryCondition: combinedRetryCondition };
+    if (Utility.isTransientServerError(error)) {
+      // Fewer tries with growing delays, so that retries do not add load to a struggling server.
+      retryConfig.retryLimit = config.retryLimit ?? 3;
+      retryConfig.retryDelay = config.retryDelay ?? Utility.getBackoffDelay(error.config?.retryCount ?? 1);
+    }
+
+    try {
+      return await retryResponseErrorHandler(error, retryConfig, client);
+    } catch (failure) {
+      // After the last 401 or 429 retry, core rejects with only the response body, which loses the status.
+      throw failure !== undefined && failure === error.response?.data ? error : failure;
+    }
   };
   client.interceptors.request.use(retryRequestHandler);
   client.interceptors.response.use(retryResponseHandler, errorHandler);

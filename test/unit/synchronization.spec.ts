@@ -130,4 +130,27 @@ describe('Synchronization function', () => {
 
     expect(syncData).toHaveProperty('sync_token');
   });
+
+  it('should merge the items of every page in order when recursive', async () => {
+    const pages = [
+      { items: [1, 2], pagination_token: 'p1' },
+      { items: [3], pagination_token: 'p2' },
+      { items: [4], sync_token: 's' },
+    ];
+    pages.forEach((page) => getDataMock.mockResolvedValueOnce(page));
+
+    expect(await syncCall({}, true)).toEqual({ items: [1, 2, 3, 4], sync_token: 's' });
+    expect(getDataMock.mock.calls.slice(1).map((call) => call[2].params)).toEqual([
+      { pagination_token: 'p1' },
+      { pagination_token: 'p2' },
+    ]);
+    // Pages must not be changed, because a cache may hold them.
+    expect(pages[0].items).toEqual([1, 2]);
+  });
+
+  it('should pass on errors from the API', async () => {
+    getDataMock.mockRejectedValueOnce(new Error('Invalid sync token'));
+
+    await expect(syncCall({ syncToken: 'expired' })).rejects.toThrow('Invalid sync token');
+  });
 });

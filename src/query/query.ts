@@ -1,7 +1,7 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { AxiosInstance } from '@contentstack/core';
 import { BaseQuery } from './base-query';
-import { BaseQueryParameters, QueryOperation, QueryOperator, TaxonomyQueryOperation, params, queryParams, FindResponse } from '../common/types';
-import { buildVariantRequestHeaders, encodePathSegment, encodeQueryParams } from '../common/utils';
+import { BaseQueryParameters, QueryOperation, QueryOperator, TaxonomyQueryOperation, params, queryParams } from '../common/types';
+import { encodePathSegment } from '../common/utils';
 import { ErrorMessages } from '../common/error-messages';
 
 export class Query extends BaseQuery {
@@ -150,8 +150,7 @@ export class Query extends BaseQuery {
       throw new Error(ErrorMessages.INVALID_REGEX_PATTERN);
     }
     else {
-      this._parameters[fieldUid] = { $regex: regexPattern };
-      if (options) this._parameters[fieldUid].$options = options;
+      this._parameters[fieldUid] = options ? { $regex: regexPattern, $options: options } : { $regex: regexPattern };
       return this;
     }
   }
@@ -485,7 +484,7 @@ export class Query extends BaseQuery {
       console.error(ErrorMessages.INVALID_KEY);
       return this;
     }
-    this._parameters[key] = { '$in_query': query._parameters }
+    this._parameters[key] = { '$in_query': query._parameters };
     return this;
   }
 
@@ -509,7 +508,7 @@ export class Query extends BaseQuery {
       console.error(ErrorMessages.INVALID_KEY);
       return this;
     }
-    this._parameters[key] = { '$nin_query': query._parameters }
+    this._parameters[key] = { '$nin_query': query._parameters };
     return this;
   }
 
@@ -664,39 +663,5 @@ export class Query extends BaseQuery {
     }
     this._parameters[key] = { '$gte': value };
     return this;
-  }
-
-  /**
-   * Override find method to include content type UID directly for better caching
-   */
-  override async find<T>(encode: boolean = false): Promise<FindResponse<T>> {
-    let requestParams: { [key: string]: any } = this._queryParams;
-
-    if (Object.keys(this._parameters).length > 0) {
-      let queryParams = { ...this._parameters };
-      
-      if (encode) {
-        queryParams = encodeQueryParams(queryParams);
-      }
-      
-      requestParams = { ...this._queryParams, query: queryParams };
-    }
-
-    const getRequestOptions: any = { 
-      params: requestParams,
-      // Add contentTypeUid directly for improved caching
-      contentTypeUid: this._contentTypeUid
-    };
-
-    const variantHeaders = buildVariantRequestHeaders(this._variants, this._variantsBranch);
-    if (variantHeaders) {
-      getRequestOptions.headers = {
-        ...getRequestOptions.headers,
-        ...variantHeaders
-      };
-    }
-    const response = await getData(this._client, this._urlPath, getRequestOptions);
-
-    return response as FindResponse<T>;
   }
 }

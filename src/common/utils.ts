@@ -32,6 +32,18 @@ export const TRANSIENT_NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
   'ENETDOWN',     // local network interface down
 ]);
 
+/** Server responses that usually clear up within seconds. */
+const TRANSIENT_STATUS_CODES: ReadonlySet<number> = new Set([500, 502, 503, 504]);
+
+export function isTransientServerError(error: any): boolean {
+  return TRANSIENT_STATUS_CODES.has(error?.response?.status);
+}
+
+/** Exponential delay in milliseconds with jitter, so that many clients do not retry at the same moment. */
+export function getBackoffDelay(attempt: number): number {
+  return 300 * 2 ** (attempt - 1) + Math.floor(Math.random() * 100);
+}
+
 /**
  * Determines whether an error represents a transient, retryable network-layer
  * failure (e.g. DNS lookup failure, connection reset), used to build the SDK's

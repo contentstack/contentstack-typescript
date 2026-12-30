@@ -13,7 +13,7 @@ String.prototype.transform = function (imageTransform: ImageTransform): string {
     .map(([key, value]) => `${key}=${value}`)
     .join('&');
   if (queryString) {
-    result += `?${queryString}`;
+    result += `${result.includes('?') ? '&' : '?'}${queryString}`;
   }
 
   return result;

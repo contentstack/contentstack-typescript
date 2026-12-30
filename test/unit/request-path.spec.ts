@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
-import contentstack, { ImageTransform, Policy, PersistenceStore, StackConfig } from '../../src/index';
+import contentstack, { ImageTransform, Policy, PersistenceStore, QueryOperation, StackConfig } from '../../src/index';
 
 /** Runs the whole SDK against a real local server, so the adapter, interceptors and agents are all covered. */
 describe('Request path against a local server', () => {
@@ -185,6 +185,65 @@ describe('Request path against a local server', () => {
 
     it('rejects dot segments', () => {
       expect(() => createStack().asset('..')).toThrow('Invalid UID');
+    });
+  });
+
+  describe('failures', () => {
+    const find = (options: Partial<StackConfig> = {}) => createStack(options).contentType('a').entry().query().find();
+
+    it.each([500, 502, 503, 504])('retries %i twice, then rejects with the status', async (code) => {
+      status = code;
+      await expect(find()).rejects.toMatchObject({ status: code, error_message: 'failed' });
+      expect(requests).toHaveLength(3);
+    });
+
+    it('recovers when a server error clears up', async () => {
+      status = 503;
+      const plugin = { onRequest: (config: any) => config, onResponse: (_req: any, res: any) => res };
+      const pending = find({ retryDelay: 100, plugins: [plugin] });
+      setTimeout(() => (status = 200), 50);
+
+      await expect(pending).resolves.toHaveProperty('entries');
+    });
+
+    it('respects retryLimit and retryOnError', async () => {
+      status = 503;
+      await expect(find({ retryLimit: 1 })).rejects.toMatchObject({ status: 503 });
+      expect(requests).toHaveLength(1);
+
+      await expect(find({ retryOnError: false })).rejects.toMatchObject({ status: 503 });
+      expect(requests).toHaveLength(2);
+    });
+
+    it('does not retry client errors', async () => {
+      status = 404;
+      await expect(find()).rejects.toMatchObject({ status: 404 });
+      expect(requests).toHaveLength(1);
+    });
+
+    it.each([401, 429])('keeps the real error after the last %i retry', async (code) => {
+      status = code;
+      await expect(find()).rejects.toMatchObject({ status: code, error_code: code, error_message: 'failed' });
+    });
+
+    it.each(['onRequest', 'onResponse'])('rejects when a plugin throws in %s', async (hook) => {
+      const plugin = {
+        onRequest: (config: any) => config,
+        onResponse: (_req: any, res: any) => res,
+        [hook]: () => { throw new Error('plugin failed'); },
+      };
+
+      await expect(find({ plugins: [plugin] })).rejects.toThrow('plugin failed');
+    });
+  });
+
+  describe('taxonomies', () => {
+    it('finds entries when there is a filter, and taxonomies when there is none', async () => {
+      await createStack().taxonomy().where('taxonomies.color', QueryOperation.EQUALS, 'red').find();
+      await createStack().taxonomy().find();
+
+      expect(requests[0].url).toBe('/v3/taxonomies/entries?environment=env&query={"taxonomies.color":"red"}');
+      expect(requests[1].url).toBe('/v3/taxonomies?environment=env');
     });
   });
 

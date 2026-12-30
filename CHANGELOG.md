@@ -1,4 +1,4 @@
-### Version: 5.6.3
+### Version: 5.7.0
 #### Date: Dec-30-2026
 Fix: Caching
 - A failed request now rejects instead of never settling and raising an unhandled rejection.
@@ -16,6 +16,13 @@ Fix: Async plugins run in order when more than one is configured.
 Fix: `ImageTransform` can be imported as a class again.
 Fix: Send the real SDK version in the `X-User-Agent` header.
 Fix: Require `axios` `^1.23.0`, which resolves security advisories and a keep-alive socket leak.
+Fix: `stack.taxonomy().where(...).find()` returns the matching entries again. Since taxonomy publishing was added, it ignored the query and listed taxonomies.
+Fix: Errors thrown by plugins reach the caller instead of being replaced by a `retryCount` error.
+Fix: After the last retry of a 401 or 429 response, the error keeps its status, code and message.
+Fix: `transform()` works on image URLs that already have a query string.
+Enhancement: 500, 502, 503 and 504 responses are retried twice by default, with a growing delay. `retryLimit`, `retryDelay` and `retryOnError` still apply.
+Enhancement: Recursive sync no longer copies all earlier items for every page.
+Chore: Remove the `humps` dependency, unused development dependencies and scripts, and redundant unit tests.
 
 ### Version: 5.6.2
 #### Date: Oct-26-2026

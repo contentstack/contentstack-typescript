@@ -11,7 +11,7 @@ export class TaxonomyQuery extends Query {
   /**
    * @method find
    * @memberof TaxonomyQuery
-   * @description Fetches a list of all published taxonomies available in the stack.
+   * @description Fetches the entries that match the query. Without a query, fetches all published taxonomies of the stack.
    * @returns {Promise<FindResponse<T>>}
    * @example
    * import contentstack from '@contentstack/delivery-sdk'
@@ -20,9 +20,10 @@ export class TaxonomyQuery extends Query {
    * const taxonomyQuery = stack.taxonomy();
    * const result = await taxonomyQuery.find();
    */
-  override async find<T>(): Promise<FindResponse<T>> {
-    this._urlPath = "/taxonomies";
-    const response = await getData(this._client, this._urlPath, {
+  override async find<T>(encode: boolean = false): Promise<FindResponse<T>> {
+    if (Object.keys(this._parameters).length > 0) return super.find<T>(encode);
+
+    const response = await getData(this._client, "/taxonomies", {
       params: this._queryParams,
     });
 

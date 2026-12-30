@@ -1,8 +1,7 @@
-import { AxiosInstance, getData } from '@contentstack/core';
+import { AxiosInstance } from '@contentstack/core';
 import { Query } from '../query';
 import { BaseQuery } from '../query';
-import { FindResponse } from '../common/types';
-import { buildVariantRequestHeaders, encodePathSegment, encodeQueryParams } from '../common/utils';
+import { encodePathSegment } from '../common/utils';
 import { ErrorMessages } from '../common/error-messages';
 
 export class Entries extends BaseQuery {
@@ -305,39 +304,5 @@ export class Entries extends BaseQuery {
       this._queryParams['asset_fields[]'] = fields;
     }
     return this;
-  }
-
-  /**
-   * Override find method to include content type UID directly for better caching
-   */
-  override async find<T>(encode: boolean = false): Promise<FindResponse<T>> {
-    let requestParams: { [key: string]: any } = this._queryParams;
-
-    if (Object.keys(this._parameters).length > 0) {
-      let queryParams = { ...this._parameters };
-      
-      if (encode) {
-        queryParams = encodeQueryParams(queryParams);
-      }
-      
-      requestParams = { ...this._queryParams, query: queryParams };
-    }
-
-    const getRequestOptions: any = { 
-      params: requestParams,
-      // Add contentTypeUid directly for improved caching
-      contentTypeUid: this._contentTypeUid
-    };
-
-    const variantHeaders = buildVariantRequestHeaders(this._variants, this._variantsBranch);
-    if (variantHeaders) {
-      getRequestOptions.headers = {
-        ...getRequestOptions.headers,
-        ...variantHeaders
-      };
-    }
-    const response = await getData(this._client, this._urlPath, getRequestOptions);
-
-    return response as FindResponse<T>;
   }
 }
