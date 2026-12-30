@@ -357,9 +357,11 @@ const stack = contentstack.stack({
 });
 ```
 
+The errors that `retryCondition` and plugins get have the settings of the request in `error.config`, with the API key and tokens masked.
+
 ### Live preview on a server
 
-Live preview settings are stored on the stack instance. On a server, create one stack for each request that uses live preview, so that visitors never share preview content. Stacks share their network connections on Node 20.16+ and 22.3+.
+Live preview settings are stored on the stack instance. On a server, create one stack for each request that uses live preview, so that visitors never share preview content. This is cheap: a stack only holds settings, and stacks share their network connections.
 
 ### Development
 

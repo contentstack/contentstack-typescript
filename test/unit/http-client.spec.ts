@@ -104,6 +104,17 @@ describe('fetch client', () => {
     expect(init.headers).toMatchObject({ api_key: 'key', access_token: 'secret-token' });
   });
 
+  it('rejects a successful answer that is not JSON', async () => {
+    const fetch = async () => new Response('<html>Sign in to this network</html>');
+
+    await expect(contentstack.stack({ ...config, fetch }).asset().find()).rejects.toMatchObject({
+      name: 'APIError',
+      status: 200,
+      error_code: 'INVALID_RESPONSE',
+      message: 'The response is not JSON.',
+    });
+  });
+
   it('leaves the signal out when nothing can abort, so that React and Next.js can share equal requests', async () => {
     const fetch = jest.fn((_url: string, _init?: any) => respond({ assets: [] }));
     await contentstack.stack({ ...config, fetch, timeout: 0 }).asset().find();

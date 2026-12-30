@@ -88,6 +88,33 @@ describe('Stacks made from one config object', () => {
     expect(requests.length).toBeGreaterThan(1);
   });
 
+  it('should retry when the connection is cut halfway a response', async () => {
+    const answers = [
+      (response: any) => {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.write('{"entr');
+        setTimeout(() => response.destroy(), 5);
+      },
+      (response: any) => response.writeHead(200, { connection: 'close' }).end(JSON.stringify({ entry: { uid: 'entry' } })),
+    ];
+    const flaky = createServer((_request, response) => answers.shift()!(response));
+    await new Promise<void>((resolve) => flaky.listen(0, '127.0.0.1', resolve));
+    const endpoint = `http://127.0.0.1:${(flaky.address() as AddressInfo).port}/v3`;
+
+    const result = await contentstack
+      .stack({ ...createConfig(), endpoint })
+      .contentType('page')
+      .entry('entry')
+      .fetch()
+      .catch((error: any) => error);
+    await new Promise((resolve) => {
+      flaky.close(resolve);
+      flaky.closeAllConnections();
+    });
+
+    expect(result).toEqual({ uid: 'entry' });
+  });
+
   it('should limit the delay between retries', () => {
     expect(getBackoffDelay(20)).toBeLessThanOrEqual(30100);
   });

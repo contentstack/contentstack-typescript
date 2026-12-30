@@ -14,9 +14,11 @@ New: `@contentstack/delivery-sdk/cache-tags` names the entries and assets in a r
 New: Persistence stores can be asynchronous and receive cache tags. The policy `STALE_WHILE_REVALIDATE` returns the cached copy and refreshes it in the background. Equal requests at the same time are sent once when a cache policy is on.
 New: Methods for the rest of the Content Delivery API: `includeAll()`, `includePublishDetails()`, `includeTaxonomyTerms()`, `includeRules()`, `showErrors()`, `count()`, nested embedded items, `only()` and `except()` for references, `includeGlobalFieldSchema()` for global fields, `includeBranch()` for content types, locales for taxonomies and terms, and locale, fallback and variants for entries by taxonomy.
 New: Export the classes `APIError` and `HttpError`, and the types of the HTTP client.
+Breaking: `search()` accepts any text, with spaces and punctuation. A successful answer that is not JSON, such as the page of a proxy, rejects instead of passing for content.
+Breaking: TypeScript: `limit()`, `skip()`, `includeCount()` and similar methods return the type they are called on. They claimed to return a `Query`, so `entry().limit(5).where(...)` compiled and then failed.
 Fix: Queries made from the same entry object no longer share filters and paging.
 Fix: TypeScript projects with `moduleResolution` set to `node16` or `nodenext` get the real types. They silently became `any` before, so the compiler can now report mistakes that it missed.
-Enhancement: The SDK takes 9 KB gzipped in a browser bundle, down from 76 KB in 5.6.2, and loads about ten times faster in Node.
+Enhancement: The SDK takes 9 KB gzipped in a browser bundle, down from 76 KB in 5.6.2, and loads in about 2 ms in Node, down from about 60 ms. Each entry point is one file.
 
 ### Version: 5.7.0
 #### Date: Dec-30-2026
@@ -32,9 +34,11 @@ Fix: `stack()` works on a copy of the config, so a live preview, locale or regio
 Fix: `livePreviewQuery()` accepts parsed query strings, which have no object prototype.
 Fix: Errors such as 404 are no longer retried when the rate limit happens to be used up.
 Fix: `regex()` accepts letters of every language.
+Fix: Requests are retried when the connection is cut halfway a response.
 
 Fix: Reuse connections in Node when the SDK is loaded as an ES module, and across stack instances. Requires Node 20.16+ or 22.3+; `httpAgent` and `httpsAgent` settings are kept.
-Fix: Debug logs mask delivery and preview tokens, and `debug: true` works without a `logHandler`.
+Fix: Errors no longer carry the API key and tokens. They are masked in the request settings that `retryCondition`, `onError` and response interceptors get, and in debug logs. Retries work as before.
+Fix: Debug logs mask the API key and tokens, and `debug: true` works without a `logHandler`.
 Fix: Escape UIDs in request URLs. The UIDs `.` and `..` now throw an error.
 Fix: `next()` and `previous()` keep the page size when `skip` is 0.
 Fix: `equalTo()` and `notEqualTo()` accept booleans, as their types already allowed.

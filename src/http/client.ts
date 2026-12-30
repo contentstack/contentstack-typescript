@@ -1,3 +1,4 @@
+import { restoreHeaders } from '../common/redact';
 import { HttpError } from './errors';
 import { getRetryDelay, wait } from './retry';
 import { buildUrl } from './serialize';
@@ -172,6 +173,10 @@ export function httpClient(options: HttpClientParams & { defaultHostname?: strin
         const response = await (config.adapter ?? client.defaults.adapter)(config);
         const result = { ...response, data: parseBody(response.data) };
         if (!isSuccess(result.status)) throw statusError(result);
+        // For example the HTML page of a proxy. Without an error it would pass for content.
+        if (typeof response.data === 'string' && response.data === result.data && response.data) {
+          throw new HttpError('The response is not JSON.', 'INVALID_RESPONSE', config, result);
+        }
 
         return result;
       } catch (error: any) {
@@ -198,11 +203,13 @@ export function httpClient(options: HttpClientParams & { defaultHostname?: strin
     stackConfig: undefined,
     request<T>(config: HttpRequestConfig): Promise<HttpResponse<T>> {
       const { adapter, ...base } = client.defaults;
+      const headers = { ...base.headers, ...config.headers };
+      restoreHeaders(headers, { ...base.headers, preview_token: client.stackConfig?.live_preview?.preview_token });
       let chain: Promise<any> = Promise.resolve({
         method: 'get',
         ...base,
         ...config,
-        headers: { ...base.headers, ...config.headers },
+        headers,
         params: { ...base.params, ...config.params },
       });
       // As in Axios, the request interceptor that was added last runs first.

@@ -4,6 +4,7 @@ import { Stack as StackClass } from './stack';
 import { Policy, StackConfig, ContentstackPlugin, Region } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
 import { addInterceptors, createFetch, createHooks } from '../plugins';
+import { redact } from '../common/redact';
 import * as Utility from '../common/utils';
 
 const version = '{{VERSION}}';
@@ -136,7 +137,7 @@ export function stack(options: StackConfig): StackClass {
         type: 'request',
         method: requestConfig.method?.toUpperCase(),
         url: requestConfig.url,
-        headers: Utility.redactHeaders(requestConfig.headers),
+        headers: redact({ ...requestConfig.headers }, true),
         params: requestConfig.params,
         timestamp: new Date().toISOString()
       });

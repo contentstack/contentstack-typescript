@@ -59,6 +59,15 @@ contentstack.stack({
 });
 ```
 
+React shares equal requests of one page render, but only for requests that nothing can abort. Turn off the timeout of the SDK to use that. Next.js or your host still limits how long a page can take:
+
+```typescript
+contentstack.stack({
+  // ...
+  timeout: 0,
+});
+```
+
 ## Invalid filters throw
 
 A query method with an invalid field UID or value used to log a message and leave the filter out. The query then returned entries that should not match. It now throws the same message as an error.
@@ -68,6 +77,8 @@ query.equalTo('invalid@field', 'x'); // throws "Invalid key. Provide an alphanum
 ```
 
 If the value comes from a user or a URL, check it first or catch the error.
+
+`search()` now accepts any text. It ignored text with spaces or punctuation before, and returned every entry.
 
 ## Several conditions on one field
 
@@ -127,6 +138,10 @@ Plugins for version 5 work as they are, with two differences: they run once per 
 
 Since 5.7, live preview and sync requests don't use the cache. Before, a preview could show an old draft, and a repeated sync token returned the old result.
 
+## Answers that are not JSON
+
+A successful answer that is not JSON, such as the sign-in page of a proxy, now rejects with the code `INVALID_RESPONSE`. It passed for content before.
+
 ## Code that uses the client directly
 
 `stack.getClient()` returns a small client with `get()`, `request()`, `defaults` and `interceptors`, which work as in Axios. Other Axios methods are gone.
@@ -138,6 +153,8 @@ Timeouts always have the error code `'TIMEOUT'`. Version 5 used `408` or `'ECONN
 ## TypeScript
 
 With `moduleResolution` set to `node16` or `nodenext`, most SDK types silently became `any` in version 5. They now resolve, so the compiler can report mistakes that it missed before.
+
+`limit()`, `skip()`, `includeCount()`, `param()` and similar methods return the type they are called on, instead of `Query`. Call `query()` before you filter: `entry().query().limit(5).where(...)`. The form without `query()` compiled before, and failed when it ran.
 
 `StackConfig` no longer accepts Axios options, and the SDK no longer installs the Axios types.
 

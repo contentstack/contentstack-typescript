@@ -91,15 +91,6 @@ export function encodePathSegment(uid: string): string {
   return encodeURIComponent(uid);
 }
 
-const SECRET_HEADERS = new Set(['access_token', 'preview_token', 'authorization', 'authtoken', 'management_token']);
-
-/** Returns a copy of the headers with credentials masked, for logging. */
-export function redactHeaders(headers: Record<string, any> = {}): Record<string, any> {
-  return Object.fromEntries(
-    Object.entries(headers).map(([name, value]) => [name, SECRET_HEADERS.has(name.toLowerCase()) ? '[REDACTED]' : value])
-  );
-}
-
 /**
  * Encodes query parameters recursively, handling nested objects
  * @param {params} params - Query parameters object to encode
