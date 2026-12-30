@@ -6,7 +6,7 @@ Version 6 replaces Axios with the `fetch` that browsers and Node already have. M
 
 - Creating a stack, and every method for entries, assets, content types, taxonomies, global fields and sync.
 - The requests that reach the API: URLs, query strings and headers.
-- The error that a failed call rejects with: `error_code`, `error_message` and `status`.
+- The error that a failed API call rejects with: `error_code`, `error_message` and `status`.
 - Plugins with `onRequest` and `onResponse`, cache policies and persistence stores, live preview, and `string.transform()`.
 - Node 18 or later.
 
@@ -28,6 +28,24 @@ const stack = contentstack.stack({
   fetch: (url, init) => fetch(url, { ...init, dispatcher }),
 });
 ```
+
+The same works for an agent with a custom DNS lookup or a limit on connections:
+
+```typescript
+import { Agent, fetch } from 'undici';
+
+const dispatcher = new Agent({ connections: 50, connect: { lookup } });
+```
+
+The latest `undici` needs a recent Node version. Install `undici@6` on Node 18 or 20.
+
+## Tests and monitoring
+
+Tools that hook into Axios or into Node's `http` module no longer see the requests:
+
+- `axios-mock-adapter` has no effect. Pass a fake `fetch` to `contentstack.stack()`, or use a tool that mocks `fetch`, such as `msw`.
+- `nock` 13 doesn't catch the requests. Version 15 does.
+- Monitoring that only watches Node's `http` module misses the requests. Turn on its support for `fetch` or `undici`.
 
 ## Next.js
 
@@ -91,6 +109,7 @@ jsonToHTML({ entry, paths: ['body'] });
 | | Version 5 | Version 6 |
 |---|---|---|
 | 401 responses | Retried | Not retried |
+| Other errors when the rate limit has run out, such as 404 | Retried | Not retried |
 | Delay | Fixed, except for server errors in 5.7 | Grows after each try, unless you set `retryDelay` |
 | `Retry-After` header | Only used when the rate limit had run out | Always used for 429 and 503, up to a minute |
 | `onRequest` and `onResponse` of plugins | Once per try | Once per call |
@@ -102,7 +121,7 @@ jsonToHTML({ entry, paths: ['body'] });
 
 In interceptors, `retryCondition` and `onError`, check errors with `error instanceof HttpError` instead of `axios.isAxiosError(error)`. These properties are the same: `error.config`, `error.code`, `error.response.status`, `error.response.data` and `error.response.headers`. Header names are lowercase, and headers are plain objects without methods such as `get()`.
 
-Timeouts have the error code `'TIMEOUT'` instead of `408`.
+Timeouts always have the error code `'TIMEOUT'`. Version 5 used `408` or `'ECONNABORTED'`. When there was no response, `error_message` now gives the reason instead of a general text.
 
 ## TypeScript
 

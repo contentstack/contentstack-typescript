@@ -149,6 +149,35 @@ describe('fetch client', () => {
     expect(fetch).toHaveBeenCalledTimes(5);
   });
 
+  it.each([['UND_ERR_SOCKET', 'ECONNRESET'], ['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT']])('reports %s of fetch as %s', async (code, expected) => {
+    const fetch = () => Promise.reject(new TypeError('fetch failed', { cause: Object.assign(new Error('closed'), { code }) }));
+
+    await expect(contentstack.stack({ ...config, fetch, retryOnError: false }).asset().find()).rejects.toMatchObject({ error_code: expected });
+  });
+
+  it('sends one header when a plugin changes it in another case', async () => {
+    const fetch = jest.fn((_url: string, _init?: any) => respond({ assets: [] }));
+    const plugin = { onRequest: (request: any) => ({ ...request, headers: { ...request.headers, API_KEY: 'other' } }), onResponse: (_: any, response: any) => response };
+    await contentstack.stack({ ...config, fetch, plugins: [plugin] }).asset().find();
+
+    expect(new Headers(fetch.mock.calls[0][1].headers).get('api_key')).toBe('other');
+  });
+
+  it('leaves out characters that a header cannot hold', async () => {
+    const fetch = jest.fn((_url: string, _init?: any) => respond({}));
+    await httpClient({ fetch }).get('/x', { headers: { name: 'caf\u00e9 \u4f60\n' } });
+
+    expect(new Headers(fetch.mock.calls[0][1].headers).get('name')).toBe('caf\u00e9');
+  });
+
+  it('sends a user name and password of the endpoint as a header', async () => {
+    const fetch = jest.fn((_url: string, _init?: any) => respond({}));
+    await httpClient({ fetch, endpoint: 'https://us%40er:pass@proxy.test/v3' }).get('/x', { params: { a: 'b@c' } });
+
+    expect(fetch.mock.calls[0][0]).toBe('https://proxy.test/v3/x?a=b%40c');
+    expect(fetch.mock.calls[0][1].headers.Authorization).toBe(`Basic ${btoa('us@er:pass')}`);
+  });
+
   it('recognizes a refused connection from the real fetch', async () => {
     await expect(contentstack.stack({ ...config, endpoint: 'http://127.0.0.1:1', retryOnError: false }).asset().find()).rejects.toMatchObject({ status: 0 });
   });

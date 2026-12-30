@@ -39,14 +39,34 @@ function parseBody(data: any): any {
   }
 }
 
+/** Header names ignore case, so a name that comes later replaces the same name in another case, as in Axios. */
 function toHeaders(headers: Record<string, any> = {}): Record<string, string> {
-  const result: Record<string, string> = {};
+  const result = new Map<string, [string, string]>();
   for (const [name, value] of Object.entries(headers)) {
-    if (value !== undefined && value !== null && value !== false) result[name] = String(value);
+    if (value === undefined || value === null || value === false) continue;
+    // `fetch` rejects a value with characters that a header can't hold. Axios left them out.
+    result.set(name.toLowerCase(), [name, String(value).replace(/[^\t\x20-\x7e\x80-\xff]/g, '')]);
   }
 
-  return result;
+  return Object.fromEntries(result.values());
 }
+
+/** `fetch` refuses a URL that holds a user name and password, so they move to the header that Axios made of them. */
+function moveCredentials(url: string, headers: Record<string, string>): string {
+  if (!/^https?:\/\/[^/?#]*@/.test(url)) return url;
+
+  const parsed = new URL(url);
+  const credentials = `${decodeURIComponent(parsed.username)}:${decodeURIComponent(parsed.password)}`;
+  headers.Authorization = `Basic ${btoa(credentials)}`;
+
+  return url.replace(/^(https?:\/\/)[^/?#]*@/, '$1');
+}
+
+/** Codes of `fetch` in Node, with the codes that Node's own HTTP client uses for the same failure. */
+const NODE_ERROR_CODES: Record<string, string> = {
+  UND_ERR_SOCKET: 'ECONNRESET',
+  UND_ERR_CONNECT_TIMEOUT: 'ETIMEDOUT',
+};
 
 function createFetchAdapter(customFetch?: FetchFunction, fetchOptions?: Record<string, any>): HttpAdapter {
   return async (config) => {
@@ -65,12 +85,14 @@ function createFetchAdapter(customFetch?: FetchFunction, fetchOptions?: Record<s
     else signal?.addEventListener('abort', onAbort, { once: true });
 
     try {
+      const headers = toHeaders(config.headers);
+      const url = moveCredentials(buildUrl(config.baseURL, config.url, config.params), headers);
       // The global is read per request, so that tools which replace it later still see the calls.
-      const response = await (customFetch ?? globalThis.fetch)(buildUrl(config.baseURL, config.url, config.params), {
+      const response = await (customFetch ?? globalThis.fetch)(url, {
         ...fetchOptions,
         ...config.fetchOptions,
         method: (config.method ?? 'get').toUpperCase(),
-        headers: toHeaders(config.headers),
+        headers,
         signal: controller.signal,
       });
       const result: HttpResponse = {
@@ -99,9 +121,13 @@ function createFetchAdapter(customFetch?: FetchFunction, fetchOptions?: Record<s
 
       // Node puts the reason, such as ECONNREFUSED, in the cause of a general "fetch failed" error.
       const reason = error?.cause?.code ? error.cause : error;
+      const message = reason?.message || error?.message || 'Request failed before a response was received.';
       throw new HttpError(
-        reason?.message || error?.message || 'Request failed before a response was received.',
-        typeof reason?.code === 'string' ? reason.code : 'NETWORK_ERROR',
+        // Browsers hide the reason, so name the usual ones.
+        typeof window === 'undefined'
+          ? message
+          : `${message} (no response). Check the CORS settings, the request headers and the network connection.`,
+        typeof reason?.code === 'string' ? NODE_ERROR_CODES[reason.code] ?? reason.code : 'NETWORK_ERROR',
         config,
         undefined,
         error
