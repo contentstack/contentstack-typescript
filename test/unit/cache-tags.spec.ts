@@ -106,8 +106,8 @@ describe('cache', () => {
     await expect(load()).resolves.toMatchObject({ count: 2 });
   });
 
-  it('never caches preview content', async () => {
-    const { load, stack, fetch, persistenceStore } = setup(Policy.CACHE_ELSE_NETWORK, { live_preview: { enable: true, preview_token: 'p', host: 'preview.test' } });
+  it.each([{ preview_token: 'p' }, {}])('never caches preview content with %j', async (token) => {
+    const { load, stack, fetch, persistenceStore } = setup(Policy.CACHE_ELSE_NETWORK, { live_preview: { enable: true, ...token, host: 'preview.test' } });
     stack.livePreviewQuery({ live_preview: 'hash', contentTypeUid: 'blog', entryUid: 'e1' });
     await load();
     await expect(load()).resolves.toMatchObject({ count: 2 });

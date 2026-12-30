@@ -414,4 +414,22 @@ describe("Cache handleRequest function", () => {
       expect(resolve).toBeCalledWith({ data: "foo" });
     });
   });
+
+  it.each([
+    ["preview", { url: "/content_types/a/entries/b", headers: { live_preview: "hash" } }],
+    ["sync", { url: "/stacks/sync", params: { sync_token: "s" } }],
+  ])("should never cache a %s request", async (_name, request) => {
+    const persistenceStore = { getItem: jest.fn(() => "old"), setItem: jest.fn() };
+    const cacheOptions = { policy: Policy.CACHE_ELSE_NETWORK, persistenceStore };
+    const response = { data: JSON.stringify("new") };
+
+    await handleRequest(cacheOptions, apiKey, async () => response, resolve, reject, request);
+    expect(resolve).toHaveBeenCalledWith(response);
+
+    const error = new Error("down");
+    await handleRequest(cacheOptions, apiKey, async () => { throw error; }, resolve, reject, request);
+    expect(reject).toHaveBeenCalledWith(error);
+    expect(persistenceStore.getItem).not.toHaveBeenCalled();
+    expect(persistenceStore.setItem).not.toHaveBeenCalled();
+  });
 });

@@ -121,11 +121,11 @@ Plugins for version 5 work as they are, with two differences: they run once per 
 
 ## Sync
 
-`startDate` now reaches the API as `start_from`, the name in the API documentation. Version 5 sent `start_date`. If a sync with `startDate` returned everything before, it now returns only items published from that date on.
+`startDate` now reaches the API as `start_from`, the name in the API documentation. Versions before 5.7 sent `start_date`. If a sync with `startDate` returned everything before, it now returns only items published from that date on.
 
 ## Cache
 
-Live preview and sync requests no longer use the cache. Before, a preview could show an old draft, and a repeated sync token returned the old result.
+Since 5.7, live preview and sync requests don't use the cache. Before, a preview could show an old draft, and a repeated sync token returned the old result.
 
 ## Code that uses the client directly
 

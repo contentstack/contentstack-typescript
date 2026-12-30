@@ -92,7 +92,8 @@ export async function handleRequest(
 
   // Preview content changes without a new URL, and a sync token must always reach the API.
   const preview = config.headers?.live_preview;
-  if ((preview && preview !== 'init') || config.url?.includes('/stacks/sync')) {
+  // Only preview requests have a URL with another host.
+  if ((preview && preview !== 'init') || /^https?:|\/stacks\/sync/.test(config.url ?? '')) {
     try {
       return resolve(await defaultAdapter(config));
     } catch (error) {
