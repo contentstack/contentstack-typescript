@@ -2,7 +2,7 @@ import { AxiosInstance, getData } from '@contentstack/core';
 import { Query } from '../query';
 import { BaseQuery } from '../query';
 import { FindResponse } from '../common/types';
-import { buildVariantRequestHeaders, encodeQueryParams } from '../common/utils';
+import { buildVariantRequestHeaders, encodePathSegment, encodeQueryParams } from '../common/utils';
 import { ErrorMessages } from '../common/error-messages';
 
 export class Entries extends BaseQuery {
@@ -12,7 +12,7 @@ export class Entries extends BaseQuery {
     super();
     this._client = client;
     this._contentTypeUid = contentTypeUid;
-    this._urlPath = `/content_types/${this._contentTypeUid}/entries`;
+    this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid)}/entries`;
     this._variants = '';
     this._variantsBranch = '';
   }

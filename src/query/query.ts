@@ -1,7 +1,7 @@
 import { AxiosInstance, getData } from '@contentstack/core';
 import { BaseQuery } from './base-query';
 import { BaseQueryParameters, QueryOperation, QueryOperator, TaxonomyQueryOperation, params, queryParams, FindResponse } from '../common/types';
-import { buildVariantRequestHeaders, encodeQueryParams } from '../common/utils';
+import { buildVariantRequestHeaders, encodePathSegment, encodeQueryParams } from '../common/utils';
 import { ErrorMessages } from '../common/error-messages';
 
 export class Query extends BaseQuery {
@@ -36,7 +36,7 @@ export class Query extends BaseQuery {
     super();
     this._client = client;
     this._contentTypeUid = uid;
-    this._urlPath = `/content_types/${this._contentTypeUid}/entries`;
+    this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid as string)}/entries`;
     this._parameters = params || {};
     this._queryParams = queryParams || {};
     this._variants = variants || '';
@@ -430,7 +430,7 @@ export class Query extends BaseQuery {
       console.error(ErrorMessages.INVALID_KEY);
       return this;
     }
-    if (typeof value !== 'string' && typeof value !== 'number') {
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
       console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
       return this;
     }
@@ -457,7 +457,7 @@ export class Query extends BaseQuery {
       console.error(ErrorMessages.INVALID_KEY);
       return this;
     }
-    if (typeof value !== 'string' && typeof value !== 'number') {
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
       console.error(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
       return this;
     }

@@ -1,4 +1,5 @@
 import { AxiosInstance, getData } from '@contentstack/core';
+import { encodePathSegment } from '../common/utils';
 
 export class GlobalField {
   private _client: AxiosInstance;
@@ -7,7 +8,7 @@ export class GlobalField {
 
   constructor(clientConfig: AxiosInstance, globalFieldUid: string) {
     this._client = clientConfig;
-    this._urlPath = `/global_fields/${globalFieldUid}`;
+    this._urlPath = `/global_fields/${encodePathSegment(globalFieldUid)}`;
   }
   /**
    * @method includeBranch

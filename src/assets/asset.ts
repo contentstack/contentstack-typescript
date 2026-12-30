@@ -1,4 +1,5 @@
 import { AxiosInstance, getData } from '@contentstack/core';
+import { encodePathSegment } from '../common/utils';
 
 export class Asset {
   private _client: AxiosInstance;
@@ -7,7 +8,7 @@ export class Asset {
 
   constructor(client: AxiosInstance, assetUid: string) {
     this._client = client;
-    this._urlPath = `/assets/${assetUid}`;
+    this._urlPath = `/assets/${encodePathSegment(assetUid)}`;
   }
 
   /**

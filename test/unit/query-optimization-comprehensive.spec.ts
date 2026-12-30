@@ -250,14 +250,15 @@ describe('Query Optimization - Comprehensive Test Suite', () => {
       query.lessThan('score', 100);
       query.greaterThan('rating', 3.5);
 
-      // Invalid values (note: boolean is also invalid for equalTo as it only accepts string or number)
-      query.equalTo('is_published', true as any); // boolean triggers error
+      query.equalTo('is_published', true);
+
+      // Invalid values
       query.equalTo('invalid', {} as any);
       query.equalTo('also_invalid', [] as any);
       query.lessThan('bad_value', {} as any);
 
       expect(consoleSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(consoleSpy).toHaveBeenCalledTimes(4);
+      expect(consoleSpy).toHaveBeenCalledTimes(3);
 
       consoleSpy.mockRestore();
     });

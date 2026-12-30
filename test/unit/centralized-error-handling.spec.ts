@@ -573,18 +573,14 @@ describe('Edge Cases - Production Error Prevention', () => {
 
   /**
    * PRODUCTION SCENARIO: Boolean value (allowed by TypeScript types)
-   * Note: TypeScript signature includes boolean, but runtime validation only allows string|number
-   * This is a type system vs runtime mismatch - test actual behavior
    */
-  it('should handle boolean value according to runtime validation', () => {
+  it('should apply a boolean value as a filter', () => {
     const query = stack.contentType('test_ct').entry().query();
     
-    // Boolean is in the type signature but may not pass runtime validation
-    const result = query.equalTo('is_published', true as any);
+    query.equalTo('is_published', true);
     
-    // Based on src/query.ts line 393: only checks for string or number
-    // Boolean would fail the validation
-    expect(consoleErrorSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
+    expect(query.getQuery()).toEqual({ is_published: true });
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -44,6 +44,33 @@ export function isTransientNetworkError(error: any): boolean {
   return !!error && typeof error.code === 'string' && !error.response && TRANSIENT_NETWORK_ERROR_CODES.has(error.code);
 }
 
+function encodeValue(value: any): any {
+  if (typeof value === 'string') return encodeURIComponent(value);
+  if (Array.isArray(value)) return value.map(encodeValue);
+  if (typeof value === 'object' && value !== null) return encodeQueryParams(value as params);
+
+  return value;
+}
+
+/**
+ * Escapes a UID for use as one URL path segment, so it cannot add path segments or query parameters.
+ */
+export function encodePathSegment(uid: string): string {
+  // URL parsers resolve dot segments even when they are percent-encoded, so escaping cannot make them safe.
+  if (uid === '.' || uid === '..') throw new Error(`Invalid UID: ${uid}`);
+
+  return encodeURIComponent(uid);
+}
+
+const SECRET_HEADERS = new Set(['access_token', 'preview_token', 'authorization', 'authtoken', 'management_token']);
+
+/** Returns a copy of the headers with credentials masked, for logging. */
+export function redactHeaders(headers: Record<string, any> = {}): Record<string, any> {
+  return Object.fromEntries(
+    Object.entries(headers).map(([name, value]) => [name, SECRET_HEADERS.has(name.toLowerCase()) ? '[REDACTED]' : value])
+  );
+}
+
 /**
  * Encodes query parameters recursively, handling nested objects
  * @param {params} params - Query parameters object to encode
@@ -53,15 +80,7 @@ export function encodeQueryParams(params: params): params {
   const encodedParams: params = {};
   
   for (const [key, value] of Object.entries(params)) {
-    if (typeof value === 'string') {
-      encodedParams[key] = encodeURIComponent(value);
-    } else if (typeof value === 'object' && value !== null) {
-      // Handle nested objects recursively
-      encodedParams[key] = encodeQueryParams(value as params);
-    } else {
-      // Keep non-string values as is (numbers, booleans, etc.)
-      encodedParams[key] = value;
-    }
+    encodedParams[key] = encodeValue(value);
   }
   
   return encodedParams;

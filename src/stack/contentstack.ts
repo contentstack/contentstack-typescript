@@ -1,6 +1,7 @@
 import { httpClient, retryRequestHandler, retryResponseErrorHandler, retryResponseHandler } from '@contentstack/core';
 import { AxiosRequestHeaders } from 'axios';
 import { handleRequest } from '../cache';
+import { getSharedAgents } from '../common/agents';
 import { Stack as StackClass } from './stack';
 import { Policy, StackConfig, ContentstackPlugin, Region } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
@@ -97,6 +98,13 @@ export function stack(config: StackConfig): StackClass {
 
   const client = httpClient(defaultConfig as any);
 
+  // Replace the default agents only; agents set by the user (including `false`) are kept.
+  const agents = getSharedAgents();
+  if (agents) {
+    if (config.httpAgent === undefined) client.defaults.httpAgent = agents.httpAgent;
+    if (config.httpsAgent === undefined) client.defaults.httpsAgent = agents.httpsAgent;
+  }
+
   if (config.logHandler) client.defaults.logHandler = config.logHandler;
 
   if (config.cacheOptions && config.cacheOptions.policy !== Policy.IGNORE_CACHE) {
@@ -104,22 +112,25 @@ export function stack(config: StackConfig): StackClass {
       throw new Error(ErrorMessages.MISSING_PERSISTENCE_STORE);
     }
     const defaultAdapter = client.defaults.adapter;
-    client.defaults.adapter = (adapterConfig: any) => {
-      return new Promise(async (resolve, reject) => {
-        if (config.cacheOptions)
-          await handleRequest(config.cacheOptions, config.apiKey, defaultAdapter, resolve, reject, adapterConfig);
+    const cacheOptions = config.cacheOptions;
+    client.defaults.adapter = (adapterConfig: any) =>
+      new Promise((resolve, reject) => {
+        handleRequest(cacheOptions, config.apiKey, defaultAdapter, resolve, reject, adapterConfig).catch(reject);
       });
-    };
   }
   // LogHandler interceptors
   if (config.debug) {
+    const log =
+      config.logHandler ??
+      ((level: string, data: any) => console[level === 'error' ? 'error' : 'log'](`[Contentstack SDK] ${level}`, data));
+
     // Request interceptor for logging
     client.interceptors.request.use((requestConfig: any) => {
-      config.logHandler!('info', {
+      log('info', {
         type: 'request',
         method: requestConfig.method?.toUpperCase(),
         url: requestConfig.url,
-        headers: requestConfig.headers,
+        headers: Utility.redactHeaders(requestConfig.headers),
         params: requestConfig.params,
         timestamp: new Date().toISOString()
       });
@@ -130,7 +141,7 @@ export function stack(config: StackConfig): StackClass {
     client.interceptors.response.use(
       (response: any) => {
         const level = getLogLevelFromStatus(response.status);
-        config.logHandler!(level, {
+        log(level, {
           type: 'response',
           status: response.status,
           statusText: response.statusText,
@@ -145,7 +156,7 @@ export function stack(config: StackConfig): StackClass {
       (error: any) => {
         const status = error.response?.status || 0;
         const level = getLogLevelFromStatus(status);
-        config.logHandler!(level, {
+        log(level, {
           type: 'response_error',
           status: status,
           statusText: error.response?.statusText || error.message,
@@ -195,23 +206,22 @@ export function stack(config: StackConfig): StackClass {
   client.interceptors.response.use(retryResponseHandler, errorHandler);
 
   if (config.plugins) {
-    client.interceptors.request.use((reqConfig: any): any => {
-      if (config && config.plugins)
-        config.plugins.forEach((pluginInstance: ContentstackPlugin) => {
-          reqConfig = pluginInstance.onRequest(reqConfig);
-        });
-      
-      return reqConfig;
-    });
+    const plugins = config.plugins;
+    // Each plugin gets the settled result of the previous one, whether it is sync or async.
+    const runPlugins = (initial: any, step: (plugin: ContentstackPlugin, value: any) => any) =>
+      plugins.reduce(
+        (value: any, plugin) =>
+          typeof value?.then === 'function' ? value.then((v: any) => step(plugin, v)) : step(plugin, value),
+        initial
+      );
 
-    client.interceptors.response.use((response: any) => {
-      if (config && config.plugins)
-        config.plugins.forEach((pluginInstance: ContentstackPlugin) => {
-          response = pluginInstance.onResponse(response.request, response, response.data);
-        });
+    client.interceptors.request.use((reqConfig: any): any =>
+      runPlugins(reqConfig, (pluginInstance, value) => pluginInstance.onRequest(value))
+    );
 
-      return response;
-    });
+    client.interceptors.response.use((response: any) =>
+      runPlugins(response, (pluginInstance, value) => pluginInstance.onResponse(value.request, value, value.data))
+    );
   }
 
   return new StackClass(client, config);

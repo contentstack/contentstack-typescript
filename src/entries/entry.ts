@@ -1,6 +1,6 @@
 import { AxiosInstance, getData } from '@contentstack/core';
 import { ErrorMessages } from '../common/error-messages';
-import { buildVariantRequestHeaders } from '../common/utils';
+import { buildVariantRequestHeaders, encodePathSegment } from '../common/utils';
 
 interface EntryResponse<T> {
   entry: T;
@@ -17,7 +17,7 @@ export class Entry {
     this._client = client;
     this._contentTypeUid = contentTypeUid;
     this._entryUid = entryUid;
-    this._urlPath = `/content_types/${this._contentTypeUid}/entries/${this._entryUid}`;
+    this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid)}/entries/${encodePathSegment(this._entryUid)}`;
     this._variants = '';
     this._variantsBranch = '';
   }

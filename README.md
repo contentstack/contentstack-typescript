@@ -141,7 +141,7 @@ const result = await stack
 To retrieve multiple entries of a content type, you need to specify the content type uid. You can also specify search parameters to filter results.
 
 ```typescript
-import { BaseEntry, FindEntry } from '@contentstack/delivery-sdk'
+import { BaseEntry } from '@contentstack/delivery-sdk'
 interface BlogPostEntry extends BaseEntry {
   // custom entry types
 }
@@ -167,15 +167,17 @@ For example, if you want to crop an image (with width as 300 and height as 400),
 Following are Image Delivery API examples.
 
 ```typescript
-const url = 'www.example.com';
-const transformObj = new imageTransform().bgColor('cccccc');
+import { ImageTransform } from '@contentstack/delivery-sdk';
+
+const url = 'https://images.contentstack.io/owl.jpg';
+const transformObj = new ImageTransform().bgColor('cccccc');
 const transformURL = url.transform(transformObj);
 ```
 
 
 ### Pagination
 
-If the result of the initial sync (or subsequent sync) contains more than 100 records, the response would be paginated. It provides pagination token in the response. You will need to use this token to get the next batch of data.
+Use `paginate()` to set the first page, then `next()` and `previous()` to move between pages. The default page size is 10.
 
 ```typescript
 const query = stack.contentType("contentTypeUid").entry().query();
@@ -186,6 +188,8 @@ const pagedResult = await query
 const pagedResult = await query
                             .paginate({ skip: 20, limit: 20 })
                             .find<BlogPostEntry>();
+
+const nextResult = await query.next().find<BlogPostEntry>();
 
 ```
 
@@ -213,6 +217,42 @@ const stack = contentstack.stack({
 ```
 
 See [@contentstack/persistence-plugin](https://www.npmjs.com/package/@contentstack/persistence-plugin) for options (`storeType`, `maxAge`, custom storage).
+
+| Policy | What it does |
+| --- | --- |
+| `CACHE_ELSE_NETWORK`, `CACHE_THEN_NETWORK` | Returns the cached copy if there is one. Otherwise calls the API and caches the result. |
+| `NETWORK_ELSE_CACHE` | Calls the API first. Returns the cached copy on network errors, 429 and 5xx responses. |
+| `IGNORE_CACHE` | Never reads or writes the cache. |
+
+### Errors, retries and timeouts
+
+A failed request rejects with an error that has `status`, `error_code` and `error_message`.
+
+```typescript
+try {
+  await stack.contentType('blog').entry('entry_uid').fetch();
+} catch (error: any) {
+  console.error(error.status, error.error_code, error.error_message);
+}
+```
+
+Network errors such as DNS failures and connection resets are retried. So are 429 responses. Server errors (5xx) are not retried unless you ask for it:
+
+```typescript
+const stack = contentstack.stack({
+  apiKey: 'your-api-key',
+  deliveryToken: 'your-delivery-token',
+  environment: 'your-environment',
+  timeout: 10000, // milliseconds, default 30000
+  retryLimit: 3, // default 5
+  retryDelay: 500, // milliseconds, default 300
+  retryCondition: (error) => error.response?.status >= 500,
+});
+```
+
+### Live preview on a server
+
+Live preview settings are stored on the stack instance. On a server, create one stack for each request that uses live preview, so that visitors never share preview content. Stacks share their network connections on Node 20.16+ and 22.3+.
 
 ### Development
 

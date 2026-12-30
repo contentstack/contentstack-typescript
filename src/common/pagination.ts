@@ -67,7 +67,8 @@ export class Pagination {
    * @returns {Object}
    */
   next() {
-    if (!this._queryParams.skip) this.paginate();
+    this._queryParams.skip ??= 0;
+    this._queryParams.limit ??= 10;
 
     (this._queryParams.skip as number) += this._queryParams.limit as number;
 
@@ -102,7 +103,8 @@ export class Pagination {
    * @returns {Pagination}
    */
   previous() {
-    if (!this._queryParams.skip) this.paginate();
+    this._queryParams.skip ??= 0;
+    this._queryParams.limit ??= 10;
 
     const skipVal = (this._queryParams.skip as number) - (this._queryParams.limit as number);
     this._queryParams.skip = skipVal < 0 ? 0 : skipVal;

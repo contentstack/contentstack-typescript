@@ -1,4 +1,5 @@
 import { AxiosInstance, getData } from "@contentstack/core";
+import { encodePathSegment } from '../common/utils';
 
 /**
  * @class Term
@@ -22,7 +23,7 @@ export class Term {
     this._client = client;
     this._taxonomyUid = taxonomyUid;
     this._termUid = termUid;
-    this._urlPath = `/taxonomies/${this._taxonomyUid}/terms/${this._termUid}`;
+    this._urlPath = `/taxonomies/${encodePathSegment(this._taxonomyUid)}/terms/${encodePathSegment(this._termUid)}`;
   }
 
   /**

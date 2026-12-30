@@ -1,4 +1,5 @@
 import { AxiosInstance, getData } from '@contentstack/core';
+import { encodePathSegment } from '../common/utils';
 import { FindResponse } from '../common/types';
 
 /**
@@ -19,7 +20,7 @@ export class TermQuery {
   constructor(client: AxiosInstance, taxonomyUid: string) {
     this._client = client;
     this._taxonomyUid = taxonomyUid;
-    this._urlPath = `/taxonomies/${this._taxonomyUid}/terms`;
+    this._urlPath = `/taxonomies/${encodePathSegment(this._taxonomyUid)}/terms`;
   }
 
   /**

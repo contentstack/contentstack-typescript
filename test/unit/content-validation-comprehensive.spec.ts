@@ -727,13 +727,14 @@ describe('Content Validation - Comprehensive Test Suite', () => {
       query.equalTo('title', 'string value');
       query.equalTo('view_count', 123);
       
-      // Invalid value types for equalTo (expects string or number, not boolean)
-      query.equalTo('is_published', true as any); // boolean triggers error
+      query.equalTo('is_published', true);
+      
+      // Invalid value types for equalTo
       query.equalTo('title', [] as any);
       query.equalTo('title', {} as any);
       
       expect(consoleSpy).toHaveBeenCalledWith(ErrorMessages.INVALID_VALUE_STRING_OR_NUMBER);
-      expect(consoleSpy).toHaveBeenCalledTimes(3);
+      expect(consoleSpy).toHaveBeenCalledTimes(2);
       
       consoleSpy.mockRestore();
     });

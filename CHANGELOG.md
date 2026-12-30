@@ -1,3 +1,22 @@
+### Version: 5.6.3
+#### Date: Dec-30-2026
+Fix: Caching
+- A failed request now rejects instead of never settling and raising an unhandled rejection.
+- `NETWORK_ELSE_CACHE` now serves the cached copy on network errors, 429 and 5xx responses. Other 4xx responses still reject.
+- Cache keys now include the URL, query parameters, branch, variants and preview headers, so different requests no longer share an entry. Items cached by earlier versions are not reused.
+- An error in the persistence store no longer fails the request.
+
+Fix: Reuse connections in Node when the SDK is loaded as an ES module, and across stack instances. Requires Node 20.16+ or 22.3+; `httpAgent` and `httpsAgent` settings are kept.
+Fix: Debug logs mask delivery and preview tokens, and `debug: true` works without a `logHandler`.
+Fix: Escape UIDs in request URLs. The UIDs `.` and `..` now throw an error.
+Fix: `next()` and `previous()` keep the page size when `skip` is 0.
+Fix: `equalTo()` and `notEqualTo()` accept booleans, as their types already allowed.
+Fix: `find(true)` keeps arrays as arrays in the query.
+Fix: Async plugins run in order when more than one is configured.
+Fix: `ImageTransform` can be imported as a class again.
+Fix: Send the real SDK version in the `X-User-Agent` header.
+Fix: Require `axios` `^1.23.0`, which resolves security advisories and a keep-alive socket leak.
+
 ### Version: 5.6.2
 #### Date: Oct-26-2026
 Fix: Resolve a security vulnerability in the transitive `qs` dependency (via `@contentstack/core`) by adding an `overrides` entry pinning `qs` to `6.16.1`.

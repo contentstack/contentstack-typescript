@@ -1,6 +1,9 @@
 import { CacheOptions, Policy } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
 
+/** Request headers that change which content the API returns. Never add credentials here: keys can be persisted. */
+const CONTENT_HEADERS = ['branch', 'x-cs-variant-uid', 'x-header-ea', 'release_id', 'preview_timestamp', 'live_preview'];
+
 /**
  * Extracts entry UID from request URL if available
  * @param config - Request config object
@@ -8,33 +11,50 @@ import { ErrorMessages } from '../common/error-messages';
  */
 function extractEntryUidFromUrl(config: any): string | null {
   if (!config.url) return null;
-  
+
   // Match patterns like: /content_types/{content_type_uid}/entries/{entry_uid}
-  const entryUrlPattern = /\/content_types\/[^\/]+\/entries\/([^\/\?]+)/;
-  const match = config.url.match(entryUrlPattern);
-  
+  const match = config.url.match(/\/content_types\/[^\/]+\/entries\/([^\/\?]+)/);
+
   return match ? match[1] : null;
 }
 
+/** Serializes a value with sorted object keys, so equal requests always produce the same text. */
+function stableStringify(value: any): string {
+  return JSON.stringify(value, (_key, val) =>
+    val && typeof val === 'object' && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : val
+  );
+}
+
 /**
- * Generates an improved cache key using content type UID and entry UID
- * @param originalKey - Original cache key (apiKey)
- * @param contentTypeUid - Content type UID
- * @param entryUid - Entry UID (optional)
- * @returns Enhanced cache key
+ * Builds the cache key from everything that decides the response: URL, query parameters
+ * (environment, locale, filters, paging) and content-selecting headers (branch, variants, preview).
  */
-function generateEnhancedCacheKey(originalKey: string, contentTypeUid?: string, entryUid?: string): string {
-  let cacheKey = originalKey;
-  
-  if (contentTypeUid) {
-    cacheKey = `${contentTypeUid}_${cacheKey}`;
+function generateCacheKey(apiKey: string, config: any): string {
+  const entryUid = config.entryUid || extractEntryUidFromUrl(config);
+  let cacheKey = apiKey;
+
+  if (config.contentTypeUid) cacheKey = `${config.contentTypeUid}_${cacheKey}`;
+  if (entryUid) cacheKey = `${cacheKey}_entry_${entryUid}`;
+
+  const identity: Record<string, any> = {};
+  if (config.url) identity.url = config.url;
+  if (config.baseURL) identity.baseURL = config.baseURL;
+  if (config.params && Object.keys(config.params).length > 0) identity.params = config.params;
+  for (const name of CONTENT_HEADERS) {
+    const value = config.headers?.[name];
+    if (value) identity[name] = value;
   }
-  
-  if (entryUid) {
-    cacheKey = `${cacheKey}_entry_${entryUid}`;
-  }
-  
-  return cacheKey;
+
+  return Object.keys(identity).length > 0 ? `${cacheKey}_${stableStringify(identity)}` : cacheKey;
+}
+
+/** The cached copy may stand in for outages and rate limits, but not for errors such as 401 or 404. */
+function canFallBackToCache(error: any): boolean {
+  const status = error?.response?.status;
+
+  return !status || status === 429 || status >= 500;
 }
 
 /**
@@ -55,82 +75,68 @@ export async function handleRequest(
   reject: any,
   config: any
 ) {
-  if (!cacheOptions.persistenceStore) {
+  const cacheStore = cacheOptions.persistenceStore;
+  if (!cacheStore) {
     throw new Error(ErrorMessages.MISSING_PERSISTENCE_STORE);
   }
-  const cacheStore = cacheOptions.persistenceStore;
-  
-  // Extract entry UID from URL or config
-  const entryUid = config.entryUid || extractEntryUidFromUrl(config);
-  
-  // Generate enhanced cache key using content type UID and entry UID
-  const enhancedCacheKey = generateEnhancedCacheKey(apiKey, config.contentTypeUid, entryUid);
-  
-  switch (cacheOptions.policy) {
-    case Policy.NETWORK_ELSE_CACHE: {
-      const apiResponse = await defaultAdapter(config);
 
-      if (apiResponse.data) {
-        cacheStore.setItem(enhancedCacheKey, JSON.parse(apiResponse.data), config.contentTypeUid, cacheOptions.maxAge);
+  const cacheKey = generateCacheKey(apiKey, config);
 
-        return resolve({data: JSON.parse(apiResponse.data)});
-      } else {
-        const cacheResponse = cacheStore.getItem(enhancedCacheKey, config.contentTypeUid);
-        if (cacheResponse)
-          return resolve({
-            data: cacheResponse,
-            status: 200,
-            statusText: 'OK',
-            headers: {},
-            config: {},
-          });
-      }
+  // A broken store (full, blocked or corrupt) must not fail a request that can still be served.
+  const readCache = () => {
+    try {
+      const data = cacheStore.getItem(cacheKey, config.contentTypeUid);
 
-      return reject(apiResponse);
+      return data ? { data, status: 200, statusText: 'OK', headers: {}, config: {} } : undefined;
+    } catch {
+      return undefined;
     }
-    case Policy.CACHE_THEN_NETWORK: {
-      const cacheResponse = cacheStore.getItem(enhancedCacheKey, config.contentTypeUid);
-      if (cacheResponse)
-        return resolve({
-          data: cacheResponse,
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config: {},
-        });
+  };
 
-      const apiResponse = await defaultAdapter(config);
+  const fetchAndStore = async () => {
+    const apiResponse = await defaultAdapter(config);
+    if (!apiResponse.data) return { apiResponse };
 
-      if (apiResponse.data) {
-        cacheStore.setItem(enhancedCacheKey, JSON.parse(apiResponse.data), config.contentTypeUid, cacheOptions.maxAge);
-
-        return resolve({data: JSON.parse(apiResponse.data)});
-      } else {
-        return reject(apiResponse);
-      }
+    const data = JSON.parse(apiResponse.data);
+    try {
+      // The store gets its own copy, so callers can change the response without changing the cache.
+      cacheStore.setItem(cacheKey, JSON.parse(apiResponse.data), config.contentTypeUid, cacheOptions.maxAge);
+    } catch {
+      // The response is still valid without being cached.
     }
-    case Policy.CACHE_ELSE_NETWORK: {
-      const cacheResponse = cacheStore.getItem(enhancedCacheKey, config.contentTypeUid);
 
-      if (cacheResponse)
-        return resolve({
-          data: cacheResponse,
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config: {},
-        });
-      else {
-        const apiResponse = await defaultAdapter(config);
+    return { apiResponse, result: { ...apiResponse, data } };
+  };
 
-        if (apiResponse.data) {
-          cacheStore.setItem(enhancedCacheKey, JSON.parse(apiResponse.data), config.contentTypeUid, cacheOptions.maxAge);
-
-          return resolve({data: JSON.parse(apiResponse.data)});
-        } else {
-          return reject(apiResponse);
+  try {
+    switch (cacheOptions.policy) {
+      case Policy.NETWORK_ELSE_CACHE: {
+        let failure: any;
+        try {
+          const { apiResponse, result } = await fetchAndStore();
+          if (result) return resolve(result);
+          failure = apiResponse;
+        } catch (error) {
+          if (!canFallBackToCache(error)) return reject(error);
+          failure = error;
         }
+        const cached = readCache();
+
+        return cached ? resolve(cached) : reject(failure);
       }
+      case Policy.CACHE_THEN_NETWORK:
+      case Policy.CACHE_ELSE_NETWORK: {
+        const cached = readCache();
+        if (cached) return resolve(cached);
+
+        const { apiResponse, result } = await fetchAndStore();
+
+        return result ? resolve(result) : reject(apiResponse);
+      }
+      default:
+        return resolve(await defaultAdapter(config));
     }
+  } catch (error) {
+    return reject(error);
   }
 }

@@ -67,9 +67,11 @@ function createBuildConfig({ outDir, target, label }) {
     plugins: [
       replace({
         preventAssignment: true,
+        // The default delimiters are word boundaries, which never match around `{{`.
+        delimiters: ['', ''],
         values: {
           'process.env.PACKAGE_VERSION': JSON.stringify(version),
-          '{{VERSION}}': JSON.stringify(version),
+          '{{VERSION}}': version,
         },
       }),
       resolve({ extensions: ['.ts', '.js'] }),

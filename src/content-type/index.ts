@@ -1,4 +1,5 @@
 import { AxiosInstance, getData } from '@contentstack/core';
+import { encodePathSegment } from '../common/utils';
 import { Entry } from '../entries';
 import { Entries } from '../entries';
 
@@ -15,7 +16,7 @@ export class ContentType {
   constructor(client: AxiosInstance, contentTypeUid: string) {
     this._client = client;
     this._contentTypeUid = contentTypeUid;
-    this._urlPath = `/content_types/${this._contentTypeUid}`;
+    this._urlPath = `/content_types/${encodePathSegment(this._contentTypeUid)}`;
   }
 
   /**
