@@ -15,7 +15,7 @@ const REMOVED_OPTIONS = ['httpAgent', 'httpsAgent', 'proxy', 'adapter', 'paramsS
  * @method stack
  * @memberof Contentstack
  * @description Creates a stack instance
- * @param {StackConfig} config - config object for stack with apiKey, deliveryToken and environment as required fields
+ * @param {StackConfig} options - config object for stack with apiKey, deliveryToken and environment as required fields
  * @returns {StackClass} Stack instance
  * @example
  * import contentstack from '@contentstack/delivery-sdk'
@@ -36,11 +36,16 @@ const REMOVED_OPTIONS = ['httpAgent', 'httpsAgent', 'proxy', 'adapter', 'paramsS
  * // Install @contentstack/persistence-plugin for PersistenceStore.
  */
 // eslint-disable-next-line @typescript-eslint/naming-convention
-export function stack(config: StackConfig): StackClass {
-  const removed = REMOVED_OPTIONS.filter((name) => (config as any)[name]);
+export function stack(options: StackConfig): StackClass {
+  const removed = REMOVED_OPTIONS.filter((name) => (options as any)[name]);
   if (removed.length > 0) {
     throw new Error(`Removed in version 6: ${removed.join(', ')}. Use the fetch option instead, see MIGRATION.md.`);
   }
+
+  // The stack changes its settings later on, for example in livePreviewQuery(). Copies keep those changes
+  // away from the caller's object, and from other stacks that are made with it.
+  const config: StackConfig = { ...options };
+  if (config.live_preview) config.live_preview = { ...config.live_preview };
 
   const DEFAULT_HOST = Utility.getHostforRegion(config.region || Region.US, config.host);
 
@@ -49,8 +54,10 @@ export function stack(config: StackConfig): StackClass {
     headers: {} as Record<string, any>,
     params: {} as any,
     live_preview: {} as any,
-    ...config
+    ...config,
   };
+  defaultConfig.headers = { ...defaultConfig.headers };
+  defaultConfig.params = { ...defaultConfig.params };
 
   config.host = defaultConfig.defaultHostname;
 

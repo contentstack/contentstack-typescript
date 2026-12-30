@@ -71,13 +71,14 @@ const NODE_ERROR_CODES: Record<string, string> = {
 function createFetchAdapter(customFetch?: FetchFunction, fetchOptions?: Record<string, any>): HttpAdapter {
   return async (config) => {
     const { signal, timeout } = config;
-    const controller = new AbortController();
-    const onAbort = () => controller.abort(signal?.reason);
+    // React and Next.js share equal requests only when there is no signal, so leave it out if nothing can abort.
+    const controller = signal || timeout ? new AbortController() : undefined;
+    const onAbort = () => controller?.abort(signal?.reason);
     let timedOut = false;
     const timer = timeout
       ? setTimeout(() => {
           timedOut = true;
-          controller.abort();
+          controller?.abort();
         }, timeout)
       : undefined;
 
@@ -93,7 +94,7 @@ function createFetchAdapter(customFetch?: FetchFunction, fetchOptions?: Record<s
         ...config.fetchOptions,
         method: (config.method ?? 'get').toUpperCase(),
         headers,
-        signal: controller.signal,
+        ...(controller && { signal: controller.signal }),
       });
       const result: HttpResponse = {
         data: await response.text(),
