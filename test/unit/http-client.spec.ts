@@ -104,6 +104,15 @@ describe('fetch client', () => {
     expect(init.headers).toMatchObject({ api_key: 'key', access_token: 'secret-token' });
   });
 
+  it('leaves the signal out when nothing can abort, so that React and Next.js can share equal requests', async () => {
+    const fetch = jest.fn((_url: string, _init?: any) => respond({ assets: [] }));
+    await contentstack.stack({ ...config, fetch, timeout: 0 }).asset().find();
+    await contentstack.stack({ ...config, fetch }).asset().find();
+
+    expect(fetch.mock.calls[0][1]).not.toHaveProperty('signal');
+    expect(fetch.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('sends preview requests to the preview host, without changing the shared headers', async () => {
     const fetch = jest.fn((_url: string, _init?: any) => respond({ entry: {} }));
     const live_preview = { enable: true, preview_token: 'preview', host: 'rest-preview.contentstack.com' };

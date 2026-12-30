@@ -44,8 +44,6 @@ function createBuildConfig({ outDir, target, label }) {
         entryFileNames: '[name].js',
         chunkFileNames: '[name].js',
         sourcemap: true,
-        preserveModules: true,
-        preserveModulesRoot: 'src',
       },
       {
         dir: outDir,
@@ -53,8 +51,6 @@ function createBuildConfig({ outDir, target, label }) {
         entryFileNames: '[name].cjs',
         chunkFileNames: '[name].cjs',
         sourcemap: true,
-        preserveModules: true,
-        preserveModulesRoot: 'src',
         exports: 'named',
       },
     ],

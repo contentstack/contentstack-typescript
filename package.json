@@ -60,7 +60,7 @@
     "validate:bundlers": "cd test/bundlers && ./validate-all.sh",
     "validate:all": "npm run validate:browser && npm run validate:bundlers",
     "package": "npm run build && npm pack",
-    "build": "npm run build:rollup && npm run build:types",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && npm run build:rollup && npm run build:types",
     "build:rollup": "NODE_OPTIONS='--max-old-space-size=16384' rollup -c",
     "build:types": "tsc -p config/tsconfig.decl-esm.json && node scripts/fix-types.js",
     "husky-check": "npm run build && husky && chmod +x .husky/pre-commit",
@@ -110,6 +110,6 @@
     "url": "git+https://github.com/contentstack/contentstack-typescript.git"
   },
   "sideEffects": [
-    "**/string-extensions.*"
+    "./dist/modern/index.*"
   ]
 }

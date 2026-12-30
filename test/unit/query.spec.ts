@@ -319,8 +319,9 @@ describe('Query class', () => {
       expect(() => query.tags([{invalid: 'object'}] as any)).toThrow(ErrorMessages.INVALID_VALUE_ARRAY);
     });
 
-    it('should throw when search() receives invalid key', () => {
-      expect(() => query.search('invalid@search!')).toThrow(ErrorMessages.INVALID_KEY);
+    it('should search for any text, but not for nothing', () => {
+      expect(query.search('hello, wörld!')._queryParams.typeahead).toBe('hello, wörld!');
+      expect(() => query.search(' ')).toThrow(ErrorMessages.INVALID_SEARCH_TERM);
     });
 
     it('should throw when lessThan() receives invalid key', () => {

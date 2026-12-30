@@ -2,7 +2,6 @@ import { HttpClient, HttpRequestConfig, getData } from '../http';
 import { Pagination } from '../common/pagination';
 import { FindResponse, params } from '../common/types';
 import { buildVariantRequestHeaders, encodeQueryParams } from '../common/utils';
-import type { Query } from './query';
 
 export class BaseQuery extends Pagination {
   _parameters: params = {}; // Params of query class ?query={}
@@ -11,14 +10,6 @@ export class BaseQuery extends Pagination {
   protected _urlPath!: string;
   protected _variants!: string;
   protected _variantsBranch!: string;
-
-  /**
-   * Helper method to cast this instance to Query type
-   * @private
-   */
-  protected asQuery(): Query {
-    return this as unknown as Query;
-  }
 
   /**
    * @method includeCount
@@ -35,10 +26,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  includeCount(): Query {
+  includeCount(): this {
     this._queryParams.include_count = 'true';
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -56,10 +47,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  orderByAscending(key: string): Query {
+  orderByAscending(key: string): this {
     this._queryParams.asc = key;
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -77,10 +68,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  orderByDescending(key: string): Query {
+  orderByDescending(key: string): this {
     this._queryParams.desc = key;
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -98,10 +89,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  limit(key: number): Query {
+  limit(key: number): this {
     this._queryParams.limit = key;
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -119,10 +110,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  skip(key: number): Query {
+  skip(key: number): this {
     this._queryParams.skip = key;
 
-    return this.asQuery();
+    return this;
   }
 
 
@@ -142,10 +133,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  param(key: string, value: string | number): Query {
+  param(key: string, value: string | number): this {
     this._queryParams[key] = value;
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -163,10 +154,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  addParams(paramObj: { [key: string]: string | boolean | number }): Query {
+  addParams(paramObj: { [key: string]: string | boolean | number }): this {
     this._queryParams = { ...this._queryParams, ...paramObj };
 
-    return this.asQuery();
+    return this;
   }
 
   /**
@@ -184,10 +175,10 @@ export class BaseQuery extends Pagination {
    *
    * @returns {Query}
    */
-  removeParam(key: string): Query {
+  removeParam(key: string): this {
     delete this._queryParams[key];
 
-    return this.asQuery();
+    return this;
   }
 
   /**

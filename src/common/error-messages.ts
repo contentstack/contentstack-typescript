@@ -7,6 +7,7 @@ export const ErrorMessages = {
   // Field/Key validation errors
   INVALID_FIELD_UID: 'Invalid fieldUid. Provide an alphanumeric field UID and try again.',
   INVALID_KEY: 'Invalid key. Provide an alphanumeric key and try again.',
+  INVALID_SEARCH_TERM: 'Invalid search term. Provide a text and try again.',
   INVALID_REFERENCE_UID: (uid: string) => `Invalid referenceUid: ${uid}. Must be alphanumeric.`,
   
   // Value validation errors
