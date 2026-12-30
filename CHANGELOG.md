@@ -5,6 +5,9 @@ Fix: Caching
 - `NETWORK_ELSE_CACHE` now serves the cached copy on network errors, 429 and 5xx responses. Other 4xx responses still reject.
 - Cache keys now include the URL, query parameters, branch, variants and preview headers, so different requests no longer share an entry. Items cached by earlier versions are not reused.
 - An error in the persistence store no longer fails the request.
+- Live preview and sync requests skip the cache, which could return an old draft or an old sync result.
+
+Fix: `sync()` sends `startDate` as `start_from`, the documented name.
 
 Fix: Reuse connections in Node when the SDK is loaded as an ES module, and across stack instances. Requires Node 20.16+ or 22.3+; `httpAgent` and `httpsAgent` settings are kept.
 Fix: Debug logs mask delivery and preview tokens, and `debug: true` works without a `logHandler`.

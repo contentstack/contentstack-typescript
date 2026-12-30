@@ -77,10 +77,10 @@ describe('Synchronization function', () => {
     await syncCall({ startDate: '2018-10-22' });
     expect(getDataMock.mock.calls[0][1]).toBe(SYNC_URL);
     expect(getDataMock.mock.calls[0][2].params).toHaveProperty('init');
-    expect(getDataMock.mock.calls[0][2].params).toHaveProperty('start_date');
+    expect(getDataMock.mock.calls[0][2].params).toHaveProperty("start_from");
     expect(getDataMock.mock.calls[0][2].params).toEqual({
       init: true,
-      start_date: '2018-10-22',
+      start_from: '2018-10-22',
     });
   });
   it('should have valid publish_type when type is passed as param', async () => {
@@ -104,7 +104,7 @@ describe('Synchronization function', () => {
     expect(getDataMock.mock.calls[0][2].params).toHaveProperty('type');
     expect(getDataMock.mock.calls[0][2].params).toEqual({
       init: true,
-      start_date: '2018-10-22',
+      start_from: '2018-10-22',
       locale: 'en-us',
       type: 'entry_published,content_type_deleted',
     });

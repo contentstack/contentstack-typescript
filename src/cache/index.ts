@@ -80,6 +80,17 @@ export async function handleRequest(
     throw new Error(ErrorMessages.MISSING_PERSISTENCE_STORE);
   }
 
+  // Preview content changes without a new URL, and a sync token must always reach the API.
+  // `config.live_preview` holds the hash as text, or the settings of the stack as an object.
+  const preview = config.headers?.live_preview || (typeof config.live_preview === 'string' && config.live_preview);
+  if ((preview && preview !== 'init') || config.url?.includes('/stacks/sync')) {
+    try {
+      return resolve(await defaultAdapter(config));
+    } catch (error) {
+      return reject(error);
+    }
+  }
+
   const cacheKey = generateCacheKey(apiKey, config);
 
   // A broken store (full, blocked or corrupt) must not fail a request that can still be served.

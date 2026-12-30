@@ -2,10 +2,14 @@ import { AxiosInstance, getData } from '@contentstack/core';
 import { SyncStack, SyncType, PublishType, SyncResponse } from '../common/types';
 import { AxiosRequestConfig } from 'axios';
 
-/** Renames camelCase parameters to the snake_case names of the API, such as `startDate` to `start_date`. */
+/** Renames camelCase parameters to the snake_case names of the API, and `startDate` to `start_from`. */
 function toSnakeCaseKeys(params: Record<string, any>): Record<string, any> {
   return Object.fromEntries(
-    Object.entries(params).map(([key, value]) => [key.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase(), value])
+    Object.entries(params).map(([key, value]) => {
+      const name = key.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase();
+
+      return [name === 'start_date' ? 'start_from' : name, value];
+    })
   );
 }
 
