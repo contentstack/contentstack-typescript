@@ -120,7 +120,7 @@ jsonToHTML({ entry, paths: ['body'] });
 | | Version 5 | Version 6 |
 |---|---|---|
 | 401 responses | Retried | Not retried |
-| Other errors when the rate limit has run out, such as 404 | Retried | Not retried |
+| Other errors when the rate limit has run out, such as 404 | Retried before 5.7 | Not retried |
 | Delay | Fixed, except for server errors in 5.7 | Grows after each try, unless you set `retryDelay` |
 | `Retry-After` header | Only used when the rate limit had run out | Always used for 429 and 503, up to a minute |
 | `onRequest` and `onResponse` of plugins | Once per try | Once per call |
