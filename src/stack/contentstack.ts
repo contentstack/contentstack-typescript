@@ -15,7 +15,7 @@ let version = '{{VERSION}}';
  * @method stack
  * @memberof Contentstack
  * @description Creates a stack instance
- * @param {StackConfig} config - config object for stack with apiKey, deliveryToken and environment as required fields
+ * @param {StackConfig} options - config object for stack with apiKey, deliveryToken and environment as required fields
  * @returns {StackClass} Stack instance
  * @example
  * import contentstack from '@contentstack/delivery-sdk'
@@ -36,7 +36,12 @@ let version = '{{VERSION}}';
  * // Install @contentstack/persistence-plugin for PersistenceStore.
  */
 // eslint-disable-next-line @typescript-eslint/naming-convention
-export function stack(config: StackConfig): StackClass {
+export function stack(options: StackConfig): StackClass {
+  // The stack changes its settings later on, for example in livePreviewQuery(). Copies keep those changes
+  // away from the caller's object, and from other stacks that are made with it.
+  const config: StackConfig = { ...options };
+  if (config.live_preview) config.live_preview = { ...config.live_preview };
+
   const DEFAULT_HOST = Utility.getHostforRegion(config.region || Region.US, config.host);
 
   let defaultConfig = {
@@ -45,8 +50,10 @@ export function stack(config: StackConfig): StackClass {
     params: {} as any,
     live_preview: {} as any,
     port: config.port as number,
-    ...config
+    ...config,
   };
+  defaultConfig.headers = { ...defaultConfig.headers } as AxiosRequestHeaders;
+  defaultConfig.params = { ...defaultConfig.params };
 
   config.host = defaultConfig.defaultHostname;
 
@@ -202,6 +209,10 @@ export function stack(config: StackConfig): StackClass {
   const errorHandler = async (error: any) => {
     // Errors from outside the HTTP client, such as a throwing plugin, have no request to retry.
     if (!error?.config) throw error;
+
+    // Without this, core also retries errors like 404 when the rate limit happens to be used up.
+    const status = error.response?.status;
+    if (status && status !== 401 && status !== 429 && !combinedRetryCondition(error)) throw error;
 
     const retryConfig = { ...config, retryCondition: combinedRetryCondition };
     if (Utility.isTransientServerError(error)) {

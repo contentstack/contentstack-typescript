@@ -8,6 +8,10 @@ Fix: Caching
 - Live preview and sync requests skip the cache, which could return an old draft or an old sync result.
 
 Fix: `sync()` sends `startDate` as `start_from`, the documented name.
+Fix: `stack()` works on a copy of the config, so a live preview, locale or region set on one stack no longer reaches other stacks made from the same config object.
+Fix: `livePreviewQuery()` accepts parsed query strings, which have no object prototype.
+Fix: Errors such as 404 are no longer retried when the rate limit happens to be used up.
+Fix: `regex()` accepts letters of every language.
 
 Fix: Reuse connections in Node when the SDK is loaded as an ES module, and across stack instances. Requires Node 20.16+ or 22.3+; `httpAgent` and `httpsAgent` settings are kept.
 Fix: Debug logs mask delivery and preview tokens, and `debug: true` works without a `logHandler`.

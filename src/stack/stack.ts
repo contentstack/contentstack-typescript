@@ -201,13 +201,13 @@ export class Stack {
       this._client.stackConfig.live_preview = livePreviewParams;
     }
 
-    if (query.hasOwnProperty("release_id")) {
+    if ("release_id" in query) {
       this._client.defaults.headers["release_id"] = query.release_id;
     } else {
       delete this._client.defaults.headers["release_id"];
     }
 
-    if (query.hasOwnProperty("preview_timestamp")) {
+    if ("preview_timestamp" in query) {
       this._client.defaults.headers["preview_timestamp"] =
         query.preview_timestamp;
     } else {
@@ -229,7 +229,7 @@ export class Stack {
       });
       return result;
     } catch (error) {
-      throw new Error("Error fetching last activities");
+      throw new Error("Error fetching last activities", { cause: error });
     }
   }
 

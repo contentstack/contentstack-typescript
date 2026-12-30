@@ -68,11 +68,9 @@ export class Query extends BaseQuery {
 
   // Validate if input matches safe regex patterns
   private isValidRegexPattern(input: string): boolean {
-    // Expanded whitelist: includes spaces and common safe special characters
-    // Allows: alphanumeric, regex metacharacters, regular spaces, and common punctuation
-    // Blocks: control characters (newlines, tabs, null bytes), backticks, and other dangerous chars
-    const validRegex = /^[a-zA-Z0-9|^$.*+?()[\]{}\\:,;&@#%=/!'"_~<>` -]+$/;
-    if (!validRegex.test(input)) {
+    // Letters of every language are fine, the pattern is sent as JSON. Control characters are not.
+    // eslint-disable-next-line no-control-regex
+    if (!/^[^\x00-\x1f\x7f-\x9f]+$/.test(input)) {
       return false;
     }
     try {
