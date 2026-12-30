@@ -53,6 +53,9 @@ export function getBackoffDelay(attempt: number): number {
  * @returns {boolean} True if `error.code` matches a known transient network error code and no HTTP response was received (`error.response` is absent)
  */
 export function isTransientNetworkError(error: any): boolean {
+  // Axios gives a connection that was cut halfway a response a success status.
+  if (error?.code === 'ERR_BAD_RESPONSE' && (error.response?.status ?? 200) < 300) return true;
+
   return !!error && typeof error.code === 'string' && !error.response && TRANSIENT_NETWORK_ERROR_CODES.has(error.code);
 }
 
@@ -72,15 +75,6 @@ export function encodePathSegment(uid: string): string {
   if (uid === '.' || uid === '..') throw new Error(`Invalid UID: ${uid}`);
 
   return encodeURIComponent(uid);
-}
-
-const SECRET_HEADERS = new Set(['access_token', 'preview_token', 'authorization', 'authtoken', 'management_token']);
-
-/** Returns a copy of the headers with credentials masked, for logging. */
-export function redactHeaders(headers: Record<string, any> = {}): Record<string, any> {
-  return Object.fromEntries(
-    Object.entries(headers).map(([name, value]) => [name, SECRET_HEADERS.has(name.toLowerCase()) ? '[REDACTED]' : value])
-  );
 }
 
 /**

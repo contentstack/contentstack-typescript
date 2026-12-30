@@ -5,6 +5,8 @@ import { getSharedAgents } from '../common/agents';
 import { Stack as StackClass } from './stack';
 import { Policy, StackConfig, ContentstackPlugin, Region } from '../common/types';
 import { ErrorMessages } from '../common/error-messages';
+import { redact, restoreHeaders } from '../common/redact';
+import { maskError, trackConfigChanges, unmaskError } from '../common/safe-error';
 import * as Utility from '../common/utils';
 import * as Utils from '@contentstack/utils';
 export { Utils };
@@ -103,6 +105,9 @@ export function stack(options: StackConfig): StackClass {
   defaultConfig.headers['X-User-Agent'] = 'contentstack-delivery-typescript/' + version;
 
 
+  const onError = (config as any).onError;
+  if (onError) (defaultConfig as any).onError = (error: any) => trackConfigChanges(maskError(error), () => onError(error));
+
   const client = httpClient(defaultConfig as any);
 
   // Replace the default agents only; agents set by the user (including `false`) are kept.
@@ -137,7 +142,7 @@ export function stack(options: StackConfig): StackClass {
         type: 'request',
         method: requestConfig.method?.toUpperCase(),
         url: requestConfig.url,
-        headers: Utility.redactHeaders(requestConfig.headers),
+        headers: redact({ ...requestConfig.headers }, true),
         params: requestConfig.params,
         timestamp: new Date().toISOString()
       });
@@ -196,7 +201,7 @@ export function stack(options: StackConfig): StackClass {
   // The user's retryCondition reference is never replaced — only wrapped.
   const combinedRetryCondition = (error: any) => {
     try {
-      if (config.retryCondition?.(error)) return true;
+      if (config.retryCondition && trackConfigChanges(error, () => config.retryCondition?.(error))) return true;
     } catch (e) {
       config.logHandler?.('warn', {
         type: 'retry_condition_error',
@@ -209,26 +214,38 @@ export function stack(options: StackConfig): StackClass {
   const errorHandler = async (error: any) => {
     // Errors from outside the HTTP client, such as a throwing plugin, have no request to retry.
     if (!error?.config) throw error;
+    // From here on, no other code can read credentials from the error.
+    maskError(error);
+
+    // The condition can count its calls, so ask once per error.
+    let answer: boolean | undefined;
+    const shouldRetry = () => (answer ??= combinedRetryCondition(error));
 
     // Without this, core also retries errors like 404 when the rate limit happens to be used up.
     const status = error.response?.status;
-    if (status && status !== 401 && status !== 429 && !combinedRetryCondition(error)) throw error;
+    if (status && status !== 401 && status !== 429 && !shouldRetry()) throw error;
 
-    const retryConfig = { ...config, retryCondition: combinedRetryCondition };
+    const retryConfig = { ...config, retryCondition: shouldRetry };
     if (Utility.isTransientServerError(error)) {
       // Fewer tries with growing delays, so that retries do not add load to a struggling server.
       retryConfig.retryLimit = config.retryLimit ?? 3;
       retryConfig.retryDelay = config.retryDelay ?? Utility.getBackoffDelay(error.config?.retryCount ?? 1);
     }
 
+    const retryError = unmaskError(error);
     try {
-      return await retryResponseErrorHandler(error, retryConfig, client);
+      return await retryResponseErrorHandler(retryError, retryConfig, client);
     } catch (failure) {
+      if (failure === retryError) throw error;
       // After the last 401 or 429 retry, core rejects with only the response body, which loses the status.
       throw failure !== undefined && failure === error.response?.data ? error : failure;
     }
   };
-  client.interceptors.request.use(retryRequestHandler);
+  client.interceptors.request.use((request: any) => {
+    restoreHeaders(request.headers, client.defaults.headers);
+
+    return retryRequestHandler(request);
+  });
   client.interceptors.response.use(retryResponseHandler, errorHandler);
 
   if (config.plugins) {

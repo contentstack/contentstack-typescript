@@ -12,9 +12,11 @@ Fix: `stack()` works on a copy of the config, so a live preview, locale or regio
 Fix: `livePreviewQuery()` accepts parsed query strings, which have no object prototype.
 Fix: Errors such as 404 are no longer retried when the rate limit happens to be used up.
 Fix: `regex()` accepts letters of every language.
+Fix: Requests are retried when the connection is cut halfway a response.
 
 Fix: Reuse connections in Node when the SDK is loaded as an ES module, and across stack instances. Requires Node 20.16+ or 22.3+; `httpAgent` and `httpsAgent` settings are kept.
-Fix: Debug logs mask delivery and preview tokens, and `debug: true` works without a `logHandler`.
+Fix: Errors no longer carry the API key and tokens. They are masked in the request settings that `retryCondition`, `onError` and response interceptors get, and in debug logs. Retries work as before.
+Fix: Debug logs mask the API key and tokens, and `debug: true` works without a `logHandler`.
 Fix: Escape UIDs in request URLs. The UIDs `.` and `..` now throw an error.
 Fix: `next()` and `previous()` keep the page size when `skip` is 0.
 Fix: `equalTo()` and `notEqualTo()` accept booleans, as their types already allowed.
